@@ -246,6 +246,11 @@ class Base64Request(BaseModel):
     category_hint: Optional[str] = None
 
 
+class MultiBase64Request(BaseModel):
+    images_base64: List[str]
+    category_hint: Optional[str] = None
+
+
 @app.get('/')
 def index():
     return {
@@ -253,7 +258,7 @@ def index():
         'status': 'online',
         'documentation': '/docs',
         'version': '2.0.0',
-        'endpoints': ['/predict', '/predict-multi', '/predict-json', '/health'],
+        'endpoints': ['/predict', '/predict-multi', '/predict-json', '/predict-multi-json', '/health'],
     }
 
 
@@ -319,6 +324,23 @@ def predict_json(body: Base64Request):
     image_bytes = base64.b64decode(clean_b64)
     try:
         return _predict_images([image_bytes], category_hint=body.category_hint, use_tta=True)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f'Invalid image format: {e}')
+
+
+@app.post('/predict-multi-json')
+def predict_multi_json(body: MultiBase64Request):
+    if not body.images_base64:
+        raise HTTPException(status_code=400, detail='Provide at least one base64 image.')
+    image_bytes_list = []
+    for raw_b64 in body.images_base64[:6]:
+        clean_b64 = raw_b64.split(',', 1)[1] if ',' in raw_b64 else raw_b64
+        if clean_b64.strip():
+            image_bytes_list.append(base64.b64decode(clean_b64))
+    if not image_bytes_list:
+        raise HTTPException(status_code=400, detail='No valid base64 images provided.')
+    try:
+        return _predict_images(image_bytes_list, category_hint=body.category_hint, use_tta=True)
     except Exception as e:
         raise HTTPException(status_code=400, detail=f'Invalid image format: {e}')
 
