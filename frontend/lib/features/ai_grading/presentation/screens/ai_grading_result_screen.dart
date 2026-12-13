@@ -55,8 +55,8 @@ class _AiGradingResultScreenState extends State<AiGradingResultScreen>
       _analysisFailed = false;
     });
     try {
-      final result = await AiGradingService.instance.analyzeClothing(
-        imageBytes: widget.imageBytes.first,
+      final result = await AiGradingService.instance.analyzeClothingMulti(
+        images: widget.imageBytes,
         categoryHint: widget.category,
       );
       if (!mounted) return;

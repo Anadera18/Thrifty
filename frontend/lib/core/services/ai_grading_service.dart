@@ -88,23 +88,51 @@ class AiGradingService {
   Future<AiGradingResult> analyzeClothing({
     required Uint8List imageBytes,
     String? categoryHint,
+  }) {
+    return analyzeClothingMulti(
+      images: [imageBytes],
+      categoryHint: categoryHint,
+    );
+  }
+
+  /// Analyze one or more photos (e.g., front + back) of the same item.
+  Future<AiGradingResult> analyzeClothingMulti({
+    required List<Uint8List> images,
+    String? categoryHint,
   }) async {
-    // 1. Try remote/local Python microservice
+    if (images.isEmpty) {
+      throw ArgumentError('At least one image is required for AI grading.');
+    }
+
+    // 1. Try remote/local Python microservice (/predict-multi when 2+ images, else /predict)
     try {
-      final uri = Uri.parse('$mlServiceUrl/predict');
+      final useMulti = images.length > 1;
+      final uri = Uri.parse('$mlServiceUrl/${useMulti ? 'predict-multi' : 'predict'}');
       final request = http.MultipartRequest('POST', uri);
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          'file',
-          imageBytes,
-          filename: 'scan.jpg',
-        ),
-      );
+      if (useMulti) {
+        for (int i = 0; i < images.length && i < 6; i++) {
+          request.files.add(
+            http.MultipartFile.fromBytes(
+              'files',
+              images[i],
+              filename: 'scan_$i.jpg',
+            ),
+          );
+        }
+      } else {
+        request.files.add(
+          http.MultipartFile.fromBytes(
+            'file',
+            images.first,
+            filename: 'scan.jpg',
+          ),
+        );
+      }
       if (categoryHint != null && categoryHint.isNotEmpty) {
         request.fields['category_hint'] = categoryHint;
       }
 
-      final streamedResponse = await request.send().timeout(const Duration(seconds: 4));
+      final streamedResponse = await request.send().timeout(const Duration(seconds: 6));
       if (streamedResponse.statusCode == 200) {
         final bodyStr = await streamedResponse.stream.bytesToString();
         final jsonMap = jsonDecode(bodyStr) as Map<String, dynamic>;
@@ -116,7 +144,7 @@ class AiGradingService {
 
     // 2. Fallback to client-side heuristic inspection engine
     await Future.delayed(const Duration(milliseconds: 900)); // Simulate realistic scanning
-    return _onDeviceInference(imageBytes, categoryHint);
+    return _onDeviceInference(images.first, categoryHint);
   }
 
   /// On-device pixel and heuristic analysis for fast, reliable offline inference.

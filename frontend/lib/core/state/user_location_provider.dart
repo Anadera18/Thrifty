@@ -11,6 +11,7 @@ class UserLocationState {
     this.isLocating = false,
     this.outcome,
     this.message,
+    this.radiusKm,
   });
 
   /// The buyer's position, or `null` when it is not known.
@@ -28,6 +29,9 @@ class UserLocationState {
   /// A short message explaining a failure, for a snackbar.
   final String? message;
 
+  /// Selected nearby radius in kilometers (`null` means any distance).
+  final double? radiusKm;
+
   bool get hasLocation => point != null;
 
   UserLocationState copyWith({
@@ -36,8 +40,10 @@ class UserLocationState {
     bool? isLocating,
     LocationOutcome? outcome,
     String? message,
+    double? radiusKm,
     bool clearPoint = false,
     bool clearMessage = false,
+    bool clearRadius = false,
   }) {
     return UserLocationState(
       point: clearPoint ? null : (point ?? this.point),
@@ -45,6 +51,7 @@ class UserLocationState {
       isLocating: isLocating ?? this.isLocating,
       outcome: outcome ?? this.outcome,
       message: clearMessage ? null : (message ?? this.message),
+      radiusKm: clearRadius ? null : (radiusKm ?? this.radiusKm),
     );
   }
 }
@@ -96,6 +103,15 @@ class UserLocationNotifier extends Notifier<UserLocationState> {
       outcome: LocationOutcome.success,
       clearMessage: true,
     );
+  }
+
+  /// Updates the active nearby search radius in kilometers (`null` = All).
+  void setRadius(double? km) {
+    if (km == null) {
+      state = state.copyWith(clearRadius: true);
+    } else {
+      state = state.copyWith(radiusKm: km);
+    }
   }
 
   /// Clears the message after the UI has shown it once.

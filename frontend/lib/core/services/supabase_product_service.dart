@@ -56,6 +56,17 @@ class SupabaseProductService {
     return rows.map((row) => ProductModel.fromSupabase(row)).toList();
   }
 
+  Future<List<ProductModel>> fetchPublicSellerProducts(String sellerId) async {
+    final rows = await _client
+        .from('products')
+        .select()
+        .eq('seller_id', sellerId)
+        .eq('status', 'active')
+        .order('created_at', ascending: false);
+
+    return rows.map((row) => ProductModel.fromSupabase(row)).toList();
+  }
+
   Future<void> updateProductDetails({
     required String productId,
     required String name,

@@ -41,5 +41,33 @@ class SupabaseAuthService {
         .maybeSingle();
   }
 
+  Future<void> updateDisplayName(String displayName) async {
+    final user = _client.auth.currentUser;
+    if (user == null) {
+      throw StateError('Sign in is required to update your profile.');
+    }
+    final cleaned = displayName.trim();
+    await _client
+        .from('profiles')
+        .update({'display_name': cleaned})
+        .eq('id', user.id);
+    await _client.auth.updateUser(
+      UserAttributes(data: {'display_name': cleaned}),
+    );
+  }
+
+  Future<void> changePassword(String newPassword) async {
+    if (_client.auth.currentUser == null) {
+      throw StateError('Sign in is required to change your password.');
+    }
+    await _client.auth.updateUser(
+      UserAttributes(password: newPassword),
+    );
+  }
+
+  Future<void> sendPasswordReset(String email) {
+    return _client.auth.resetPasswordForEmail(email.trim());
+  }
+
   Future<void> signOut() => _client.auth.signOut();
 }
