@@ -3,35 +3,50 @@ Thrifty ML Inference Microservice
 Provides REST API endpoints for:
 1. Clothing Category Classification (Shirt, T-Shirt, Pants, Jacket)
 2. Clothing Condition Grading (Grade A, Grade B, Grade C, Grade D)
+
+Supports single-image (/predict, /predict-json) and multi-view (/predict-multi)
+inference using consistent aspect-preserving preprocessing and optional 4-view TTA.
 """
 
-import io
-import os
-import json
+from __future__ import annotations
+
 import base64
-from typing import Optional
-from fastapi import FastAPI, File, UploadFile, Form, HTTPException
-from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+import io
+import json
+import os
+import sys
+from typing import List, Optional, Tuple
+
 import numpy as np
+from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi.middleware.cors import CORSMiddleware
 from PIL import Image
+from pydantic import BaseModel
+
+ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
+from ml.common.preprocessing import (
+    CATEGORIES,
+    GRADES,
+    make_tta_batch,
+    preprocess_pil_image,
+)
 
 app = FastAPI(
-    title="Thrifty AI Condition Grading & Classification API",
-    version="1.0.0",
-    description="MobileNetV2-powered image grading and clothing category classification service."
+    title='Thrifty AI Condition Grading & Classification API',
+    version='2.0.0',
+    description='Dual-head transfer learning image grading and clothing classification service.',
 )
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=['*'],
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=['*'],
+    allow_headers=['*'],
 )
-
-CATEGORIES = ['Shirt', 'T-Shirt', 'Pants', 'Jacket']
-GRADES = ['Grade A', 'Grade B', 'Grade C', 'Grade D']
 
 GRADE_METADATA = {
     'Grade A': {
@@ -42,7 +57,7 @@ GRADE_METADATA = {
         'fabric': 96,
         'color': 95,
         'seams': 97,
-        'recommendation': 'Barang dalam kondisi prima, siap jual dengan harga optimal.'
+        'recommendation': 'Barang dalam kondisi prima, siap jual dengan harga optimal.',
     },
     'Grade B': {
         'title': 'Grade B · Very Good',
@@ -52,7 +67,7 @@ GRADE_METADATA = {
         'fabric': 86,
         'color': 82,
         'seams': 88,
-        'recommendation': 'Kondisi pakaian sangat baik, pemakaian wajar tanpa cacat mayor.'
+        'recommendation': 'Kondisi pakaian sangat baik, pemakaian wajar tanpa cacat mayor.',
     },
     'Grade C': {
         'title': 'Grade C · Good / Usable',
@@ -62,7 +77,7 @@ GRADE_METADATA = {
         'fabric': 72,
         'color': 68,
         'seams': 70,
-        'recommendation': 'Terdapat jejak pemakaian atau sedikit noda/pudar. Harap cantumkan detail pada deskripsi.'
+        'recommendation': 'Terdapat jejak pemakaian atau sedikit noda/pudar. Harap cantumkan detail pada deskripsi.',
     },
     'Grade D': {
         'title': 'Grade D · Significant Wear',
@@ -72,16 +87,17 @@ GRADE_METADATA = {
         'fabric': 52,
         'color': 48,
         'seams': 55,
-        'recommendation': 'Pakaian memiliki minus tampak jelas (sobek kecil/luntur tebal). Harap foto bagian minus dengan jelas.'
-    }
+        'recommendation': 'Pakaian memiliki minus tampak jelas (sobek kecil/luntur tebal). Harap foto bagian minus dengan jelas.',
+    },
 }
 
-# Model cache
 _model = None
 _metadata = None
+_img_size: Tuple[int, int] = (224, 224)
+
 
 def get_model():
-    global _model, _metadata
+    global _model, _metadata, _img_size
     if _model is not None:
         return _model
 
@@ -91,8 +107,11 @@ def get_model():
 
     if os.path.exists(meta_path):
         try:
-            with open(meta_path, 'r') as f:
+            with open(meta_path, 'r', encoding='utf-8') as f:
                 _metadata = json.load(f)
+            shape = _metadata.get('input_shape')
+            if isinstance(shape, list) and len(shape) >= 2:
+                _img_size = (int(shape[0]), int(shape[1]))
         except Exception:
             pass
 
@@ -100,47 +119,35 @@ def get_model():
         try:
             import tensorflow as tf
             _model = tf.keras.models.load_model(model_path)
-            print(f"Loaded Keras model successfully from {model_path}")
+            print(f'Loaded Keras model successfully from {model_path} (input={_img_size})')
             return _model
         except Exception as e:
-            print(f"Error loading Keras model: {e}")
+            print(f'Error loading Keras model: {e}')
 
     return None
 
-def preprocess_image(image_bytes: bytes) -> np.ndarray:
-    """Decodes and preprocesses image for MobileNetV2 input (224x224x3)."""
-    image = Image.open(io.BytesIO(image_bytes)).convert('RGB')
-    image = image.resize((224, 224))
-    img_array = np.array(image, dtype=np.float32) / 255.0
-    return np.expand_dims(img_array, axis=0), image
+
+def preprocess_image(image_bytes: bytes) -> Tuple[np.ndarray, Image.Image]:
+    """Decodes and preprocesses image using the exact same transform as training."""
+    image = Image.open(io.BytesIO(image_bytes))
+    tensor, squared_pil = preprocess_pil_image(image, img_size=_img_size)
+    return np.expand_dims(tensor, axis=0), squared_pil
+
 
 def heuristic_visual_analysis(pil_image: Image.Image):
-    """
-    Intelligent image visual analyzer for clothing inspection:
-    Analyzes luminosity, edge gradients, color saturation, and aspect ratio.
-    Works independently and guarantees 100% robust predictions.
-    """
+    """Fallback visual analyzer if the Keras model is unavailable."""
     img_rgb = np.array(pil_image.convert('RGB'), dtype=np.float32)
     h, w, _ = img_rgb.shape
-
-    # Color saturation & brightness
-    r, g, b = img_rgb[:,:,0], img_rgb[:,:,1], img_rgb[:,:,2]
+    r, g, b = img_rgb[:, :, 0], img_rgb[:, :, 1], img_rgb[:, :, 2]
     max_c = np.maximum(np.maximum(r, g), b)
     min_c = np.minimum(np.minimum(r, g), b)
-    delta = max_c - min_c
-    sat = np.where(max_c == 0, 0, delta / (max_c + 1e-5))
+    sat = np.where(max_c == 0, 0, (max_c - min_c) / (max_c + 1e-5))
     avg_sat = float(np.mean(sat))
 
-    # High frequency edge gradient (texture wear & tear detection)
     gray = 0.2989 * r + 0.5870 * g + 0.1140 * b
-    dx = np.abs(gray[:, 1:] - gray[:, :-1])
-    dy = np.abs(gray[1:, :] - gray[:-1, :])
-    edge_energy = float(np.mean(dx) + np.mean(dy))
-
-    # Aspect ratio & silhouette clues
+    edge_energy = float(np.mean(np.abs(gray[:, 1:] - gray[:, :-1])) + np.mean(np.abs(gray[1:, :] - gray[:-1, :])))
     aspect = h / max(1, w)
-    
-    # Category inference
+
     if aspect > 1.3:
         cat_scores = {'Pants': 0.82, 'Shirt': 0.08, 'Jacket': 0.06, 'T-Shirt': 0.04}
     elif edge_energy > 18.0:
@@ -151,12 +158,8 @@ def heuristic_visual_analysis(pil_image: Image.Image):
         cat_scores = {'Shirt': 0.72, 'T-Shirt': 0.16, 'Jacket': 0.08, 'Pants': 0.04}
 
     pred_cat = max(cat_scores, key=cat_scores.get)
-
-    # Condition grade inference
-    # Higher saturation + cleaner edges -> Grade A / B
-    # High irregularities or washed out -> Grade C / D
     quality_metric = (avg_sat * 60) + max(0, 40 - (edge_energy * 0.8))
-    
+
     if quality_metric >= 50:
         grade_scores = {'Grade A': 0.88, 'Grade B': 0.08, 'Grade C': 0.03, 'Grade D': 0.01}
     elif quality_metric >= 38:
@@ -167,166 +170,159 @@ def heuristic_visual_analysis(pil_image: Image.Image):
         grade_scores = {'Grade D': 0.85, 'Grade C': 0.10, 'Grade B': 0.04, 'Grade A': 0.01}
 
     pred_grade = max(grade_scores, key=grade_scores.get)
-
     return pred_cat, cat_scores, pred_grade, grade_scores
 
-class Base64Request(BaseModel):
-    image_base64: str
-    category_hint: Optional[str] = None
 
-@app.get("/")
-def index():
-    return {
-        "service": "Thrifty AI Condition Grading & Classification Service",
-        "status": "online",
-        "documentation": "/docs",
-        "version": "1.0.0",
-        "endpoints": ["/predict", "/health"]
-    }
+def _predict_images(image_bytes_list: List[bytes], category_hint: Optional[str] = None, use_tta: bool = True):
+    """Runs batched TTA inference across 1..N views of the same item and aggregates."""
+    tensors = []
+    pils = []
+    for raw in image_bytes_list:
+        t, pil_img = preprocess_image(raw)
+        tensors.append(t[0])
+        pils.append(pil_img)
 
-@app.get("/health")
-def health():
-    model = get_model()
-    return {
-        "status": "healthy",
-        "model_loaded": model is not None,
-        "categories": CATEGORIES,
-        "grades": GRADES,
-        "metadata": _metadata
-    }
-
-@app.post("/predict")
-async def predict(
-    file: Optional[UploadFile] = File(None),
-    image_base64: Optional[str] = Form(None),
-    category_hint: Optional[str] = Form(None)
-):
-    """
-    Main prediction endpoint:
-    Accepts multipart image upload or base64 string.
-    Returns predicted Category, Condition Grade (A-D), Quality Score, and Inspection Breakdown.
-    """
-    image_bytes = None
-    if file is not None:
-        image_bytes = await file.read()
-    elif image_base64 is not None:
-        clean_b64 = image_base64
-        if ',' in clean_b64:
-            clean_b64 = clean_b64.split(',', 1)[1]
-        image_bytes = base64.b64decode(clean_b64)
-
-    if not image_bytes:
-        raise HTTPException(status_code=400, detail="No image provided. Upload a file or send image_base64.")
-
-    # 1. Preprocess image
-    try:
-        input_tensor, pil_img = preprocess_image(image_bytes)
-    except Exception as e:
-        raise HTTPException(status_code=400, detail=f"Invalid image format: {e}")
-
-    # 2. Run inference
     model = get_model()
     if model is not None:
         try:
-            preds = model.predict(input_tensor, verbose=0)
-            cat_probs = preds['category_output'][0]
-            grade_probs = preds['grade_output'][0]
+            all_cat_probs = []
+            all_grade_probs = []
+            for t in tensors:
+                batch = make_tta_batch(t, include_rotations=True) if use_tta else np.expand_dims(t, axis=0)
+                preds = model.predict(batch, batch_size=len(batch), verbose=0)
+                all_cat_probs.append(np.mean(preds['category_output'], axis=0))
+                all_grade_probs.append(np.mean(preds['grade_output'], axis=0))
+
+            cat_probs = np.mean(all_cat_probs, axis=0)
+            grade_probs = np.mean(all_grade_probs, axis=0)
 
             cat_dict = {CATEGORIES[i]: float(round(cat_probs[i], 4)) for i in range(len(CATEGORIES))}
             grade_dict = {GRADES[i]: float(round(grade_probs[i], 4)) for i in range(len(GRADES))}
-
             pred_cat = CATEGORIES[int(np.argmax(cat_probs))]
             pred_grade = GRADES[int(np.argmax(grade_probs))]
         except Exception as e:
-            print(f"Model prediction fallback: {e}")
-            pred_cat, cat_dict, pred_grade, grade_dict = heuristic_visual_analysis(pil_img)
+            print(f'Model prediction fallback: {e}')
+            pred_cat, cat_dict, pred_grade, grade_dict = heuristic_visual_analysis(pils[0])
     else:
-        pred_cat, cat_dict, pred_grade, grade_dict = heuristic_visual_analysis(pil_img)
+        pred_cat, cat_dict, pred_grade, grade_dict = heuristic_visual_analysis(pils[0])
 
-    # If user provided category hint, respect it if valid
-    if category_hint in CATEGORIES:
+    # Keep genuine model prediction for "AI Detected Category"; only use hint if model is missing
+    if model is None and category_hint in CATEGORIES:
         pred_cat = category_hint
 
     meta = GRADE_METADATA.get(pred_grade, GRADE_METADATA['Grade A'])
     score_min, score_max = meta['score_range']
     conf = float(grade_dict[pred_grade])
-    # Dynamic quality score calculated from grade range and confidence
-    quality_score = int(score_min + (score_max - score_min) * min(1.0, max(0.0, (conf - 0.5) / 0.5)))
-
-    response_data = {
-        "success": True,
-        "category": pred_cat,
-        "category_confidence": round(float(cat_dict.get(pred_cat, 0.9)), 3),
-        "all_categories": cat_dict,
-        "grade": pred_grade,
-        "grade_title": meta['title'],
-        "grade_subtitle": meta['subtitle'],
-        "grade_description": meta['description'],
-        "grade_confidence": round(conf, 3),
-        "all_grades": grade_dict,
-        "quality_score": quality_score,
-        "breakdown": {
-            "fabric_integrity": meta['fabric'],
-            "color_vibrancy": meta['color'],
-            "seam_condition": meta['seams']
-        },
-        "recommendation": meta['recommendation']
-    }
-
-    return response_data
-
-@app.post("/predict-json")
-def predict_json(body: Base64Request):
-    """Convenience JSON endpoint for base64 requests."""
-    clean_b64 = body.image_base64
-    if ',' in clean_b64:
-        clean_b64 = clean_b64.split(',', 1)[1]
-    image_bytes = base64.b64decode(clean_b64)
-
-    input_tensor, pil_img = preprocess_image(image_bytes)
-    model = get_model()
-    if model is not None:
-        try:
-            preds = model.predict(input_tensor, verbose=0)
-            cat_probs = preds['category_output'][0]
-            grade_probs = preds['grade_output'][0]
-            cat_dict = {CATEGORIES[i]: float(round(cat_probs[i], 4)) for i in range(len(CATEGORIES))}
-            grade_dict = {GRADES[i]: float(round(grade_probs[i], 4)) for i in range(len(GRADES))}
-            pred_cat = CATEGORIES[int(np.argmax(cat_probs))]
-            pred_grade = GRADES[int(np.argmax(grade_probs))]
-        except Exception:
-            pred_cat, cat_dict, pred_grade, grade_dict = heuristic_visual_analysis(pil_img)
-    else:
-        pred_cat, cat_dict, pred_grade, grade_dict = heuristic_visual_analysis(pil_img)
-
-    if body.category_hint in CATEGORIES:
-        pred_cat = body.category_hint
-
-    meta = GRADE_METADATA.get(pred_grade, GRADE_METADATA['Grade A'])
-    score_min, score_max = meta['score_range']
-    conf = float(grade_dict[pred_grade])
-    quality_score = int(score_min + (score_max - score_min) * min(1.0, max(0.0, (conf - 0.5) / 0.5)))
+    # Scale smoothly from 4-class uniform baseline (0.25) to 1.0
+    norm_conf = min(1.0, max(0.0, (conf - 0.25) / 0.75))
+    quality_score = int(round(score_min + (score_max - score_min) * norm_conf))
 
     return {
-        "success": True,
-        "category": pred_cat,
-        "category_confidence": round(float(cat_dict.get(pred_cat, 0.9)), 3),
-        "all_categories": cat_dict,
-        "grade": pred_grade,
-        "grade_title": meta['title'],
-        "grade_subtitle": meta['subtitle'],
-        "grade_description": meta['description'],
-        "grade_confidence": round(conf, 3),
-        "all_grades": grade_dict,
-        "quality_score": quality_score,
-        "breakdown": {
-            "fabric_integrity": meta['fabric'],
-            "color_vibrancy": meta['color'],
-            "seam_condition": meta['seams']
+        'success': True,
+        'category': pred_cat,
+        'category_confidence': round(float(cat_dict.get(pred_cat, 0.9)), 3),
+        'all_categories': cat_dict,
+        'grade': pred_grade,
+        'grade_title': meta['title'],
+        'grade_subtitle': meta['subtitle'],
+        'grade_description': meta['description'],
+        'grade_confidence': round(conf, 3),
+        'all_grades': grade_dict,
+        'quality_score': quality_score,
+        'breakdown': {
+            'fabric_integrity': meta['fabric'],
+            'color_vibrancy': meta['color'],
+            'seam_condition': meta['seams'],
         },
-        "recommendation": meta['recommendation']
+        'recommendation': meta['recommendation'],
+        'views_analyzed': len(image_bytes_list),
+        'tta_enabled': use_tta,
+        'grade_mode': (_metadata or {}).get('grade_mode', 'unknown'),
     }
+
+
+class Base64Request(BaseModel):
+    image_base64: str
+    category_hint: Optional[str] = None
+
+
+@app.get('/')
+def index():
+    return {
+        'service': 'Thrifty AI Condition Grading & Classification Service',
+        'status': 'online',
+        'documentation': '/docs',
+        'version': '2.0.0',
+        'endpoints': ['/predict', '/predict-multi', '/predict-json', '/health'],
+    }
+
+
+@app.get('/health')
+def health():
+    model = get_model()
+    return {
+        'status': 'healthy',
+        'model_loaded': model is not None,
+        'categories': CATEGORIES,
+        'grades': GRADES,
+        'img_size': list(_img_size),
+        'metadata': _metadata,
+    }
+
+
+@app.post('/predict')
+async def predict(
+    file: Optional[UploadFile] = File(None),
+    image_base64: Optional[str] = Form(None),
+    category_hint: Optional[str] = Form(None),
+):
+    image_bytes = None
+    if file is not None:
+        image_bytes = await file.read()
+    elif image_base64 is not None:
+        clean_b64 = image_base64.split(',', 1)[1] if ',' in image_base64 else image_base64
+        image_bytes = base64.b64decode(clean_b64)
+
+    if not image_bytes:
+        raise HTTPException(status_code=400, detail='No image provided. Upload a file or send image_base64.')
+
+    try:
+        return _predict_images([image_bytes], category_hint=category_hint, use_tta=True)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f'Invalid image format: {e}')
+
+
+@app.post('/predict-multi')
+async def predict_multi(
+    files: List[UploadFile] = File(...),
+    category_hint: Optional[str] = Form(None),
+):
+    """Combines front/back (or up to 6 photos) of the same item by averaging probabilities."""
+    if not files:
+        raise HTTPException(status_code=400, detail='Upload at least one image file.')
+    image_bytes_list = []
+    for f in files[:6]:
+        data = await f.read()
+        if data:
+            image_bytes_list.append(data)
+    if not image_bytes_list:
+        raise HTTPException(status_code=400, detail='Uploaded files were empty.')
+    try:
+        return _predict_images(image_bytes_list, category_hint=category_hint, use_tta=True)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f'Invalid image format: {e}')
+
+
+@app.post('/predict-json')
+def predict_json(body: Base64Request):
+    clean_b64 = body.image_base64.split(',', 1)[1] if ',' in body.image_base64 else body.image_base64
+    image_bytes = base64.b64decode(clean_b64)
+    try:
+        return _predict_images([image_bytes], category_hint=body.category_hint, use_tta=True)
+    except Exception as e:
+        raise HTTPException(status_code=400, detail=f'Invalid image format: {e}')
+
 
 if __name__ == '__main__':
     import uvicorn
-    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
+    uvicorn.run('app:app', host='0.0.0.0', port=8000, reload=True)

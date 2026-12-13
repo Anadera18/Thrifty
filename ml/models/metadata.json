@@ -1,6 +1,6 @@
 {
-  "model_name": "Thrifty MobileNetV2 Dual-Head",
-  "backbone": "MobileNetV2 (ImageNet pretrained)",
+  "model_name": "Thrifty mobilenetv2 Dual-Head (2-Stage)",
+  "backbone": "mobilenetv2 (ImageNet pretrained + fine-tuned)",
   "categories": [
     "Shirt",
     "T-Shirt",
@@ -19,8 +19,13 @@
     "Grade C": "Good / Usable - Clothing shows visible signs of use or minor defects but remains fully usable.",
     "Grade D": "Significant Wear - Clothing shows noticeable visible defects or substantial signs of wear."
   },
-  "test_category_accuracy": 1.0,
-  "test_grade_accuracy": 0.8438,
+  "preprocessing": "exif_transpose + border_median_square_pad + resize + [0,1]_float32",
+  "grade_mode": "real_labels",
+  "real_grade_eval_available": true,
+  "test_category_accuracy": 0.8571,
+  "test_category_accuracy_single_view": 0.7857,
+  "test_category_accuracy_item_combined": 0.8571,
+  "test_grade_accuracy": 0.7143,
   "input_shape": [
     224,
     224,

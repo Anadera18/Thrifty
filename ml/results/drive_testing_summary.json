@@ -1,21 +1,33 @@
 {
   "total_images_tested": 545,
+  "tta_enabled": true,
   "category_distribution": {
-    "Shirt": 8,
-    "T-Shirt": 322,
-    "Pants": 203,
-    "Jacket": 12
+    "Shirt": 102,
+    "T-Shirt": 152,
+    "Pants": 135,
+    "Jacket": 156
   },
   "grade_distribution": {
-    "Grade A": 9,
-    "Grade B": 34,
-    "Grade C": 12,
-    "Grade D": 490
+    "Grade A": 233,
+    "Grade B": 234,
+    "Grade C": 58,
+    "Grade D": 20
   },
-  "average_quality_score": 51.9,
-  "median_quality_score": 50,
-  "average_category_confidence": 0.6643,
-  "average_grade_confidence": 0.8238,
+  "average_quality_score": 87.82,
+  "median_quality_score": 88,
+  "average_category_confidence": 0.8927,
+  "average_grade_confidence": 0.7647,
+  "ground_truth_metrics": {
+    "all_images_category_accuracy": 0.9596,
+    "test_split_category_accuracy": 0.8571,
+    "test_split_category_macro_f1": 0.8453,
+    "all_items_combined_category_accuracy": 0.9634,
+    "test_split_items_combined_category_accuracy": 0.8571,
+    "labeled_grade_images": 545,
+    "all_images_grade_accuracy": 0.8752,
+    "test_split_grade_accuracy": 0.7143,
+    "test_split_items_combined_grade_accuracy": 0.7381
+  },
   "source_drive_url": "https://drive.google.com/drive/folders/1pEY_jlbsZB38lIm-cgMwevDShPHvmfiN",
   "qa_scenario": "TS-15 ML Model Evaluation / TC-28 & TC-29 Varied Real-world Images"
 }

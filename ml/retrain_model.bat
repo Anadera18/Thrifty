@@ -20,8 +20,11 @@ if %ERRORLEVEL% NEQ 0 (
 
 echo [INFO] Using Python: %PYTHON_CMD%
 echo.
-echo Langkah 1: Memeriksa dan Menjalankan Training Model...
-%PYTHON_CMD% ml/training/train.py
+echo Langkah 1: Sinkronisasi manifest ml/data/labels.csv...
+%PYTHON_CMD% ml/training/label_tool.py --init-only
+echo.
+echo Langkah 2: Memeriksa dan Menjalankan 2-Stage Training Model...
+%PYTHON_CMD% -u ml/training/train.py %*
 if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] Training gagal.
     pause
@@ -29,8 +32,8 @@ if %ERRORLEVEL% NEQ 0 (
 )
 
 echo.
-echo Langkah 2: Menjalankan Evaluasi Dataset Riil Google Drive...
-%PYTHON_CMD% ml/training/test_with_drive_dataset.py
+echo Langkah 3: Menjalankan Evaluasi Dataset Riil Google Drive...
+%PYTHON_CMD% -u ml/training/test_with_drive_dataset.py
 
 echo.
 echo ===================================================

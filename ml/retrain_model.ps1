@@ -20,8 +20,12 @@ if (-not (Get-Command python -ErrorAction SilentlyContinue)) {
 
 Write-Host "[INFO] Menggunakan Python: $pythonCmd" -ForegroundColor Green
 Write-Host ""
-Write-Host "Langkah 1: Menjalankan Training Model..." -ForegroundColor Yellow
-& $pythonCmd ml/training/train.py
+Write-Host "Langkah 1: Sinkronisasi manifest ml/data/labels.csv..." -ForegroundColor Yellow
+& $pythonCmd ml/training/label_tool.py --init-only
+
+Write-Host ""
+Write-Host "Langkah 2: Menjalankan 2-Stage Training Model..." -ForegroundColor Yellow
+& $pythonCmd -u ml/training/train.py @args
 
 if ($LASTEXITCODE -ne 0) {
     Write-Error "Proses training mengalami kegagalan."
@@ -29,8 +33,8 @@ if ($LASTEXITCODE -ne 0) {
 }
 
 Write-Host ""
-Write-Host "Langkah 2: Menjalankan Evaluasi Dataset Riil Google Drive..." -ForegroundColor Yellow
-& $pythonCmd ml/training/test_with_drive_dataset.py
+Write-Host "Langkah 3: Menjalankan Evaluasi Dataset Riil Google Drive..." -ForegroundColor Yellow
+& $pythonCmd -u ml/training/test_with_drive_dataset.py
 
 Write-Host ""
 Write-Host "===================================================" -ForegroundColor Green
