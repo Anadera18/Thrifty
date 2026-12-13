@@ -1,5 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+import '../../../../core/models/product_model.dart';
+import '../../../../core/services/location_service.dart';
+import '../../../../core/state/user_location_provider.dart';
+import '../../../../shared/widgets/osm_location_picker_sheet.dart';
 
 const _bg = Color(0xFFFBF9FF);
 const _surface = Colors.white;
@@ -9,20 +15,50 @@ const _darkTeal = Color(0xFF0E3436);
 const _cyanSoft = Color(0xFFCFF5FA);
 const _line = Color(0xFFE5E3EF);
 
-class FilterScreen extends StatefulWidget {
-  const FilterScreen({super.key});
+class FilterScreen extends ConsumerStatefulWidget {
+  const FilterScreen({
+    super.key,
+    this.initialCategory = 'All',
+    this.initialPriceRange = const RangeValues(0, 300000),
+    this.initialCondition = 'All',
+    this.initialMaxDistanceKm,
+    this.initialQuery = '',
+    this.availableProducts = const <ProductModel>[],
+  });
+
+  final String initialCategory;
+  final RangeValues initialPriceRange;
+  final String initialCondition;
+  final double? initialMaxDistanceKm;
+  final String initialQuery;
+  final List<ProductModel> availableProducts;
 
   @override
-  State<FilterScreen> createState() => _FilterScreenState();
+  ConsumerState<FilterScreen> createState() => _FilterScreenState();
 }
 
-class _FilterScreenState extends State<FilterScreen> {
-  final _searchController = TextEditingController();
-  RangeValues _price = const RangeValues(0, 150000);
-  String _category = 'All';
-  String _condition = 'All';
+class _FilterScreenState extends ConsumerState<FilterScreen> {
+  static const double _maxSliderPrice = 300000;
+  late final TextEditingController _searchController;
+  late RangeValues _price;
+  late String _category;
+  late String _condition;
+  double? _maxDistanceKm;
   bool _localPickup = true;
   bool _verified = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _searchController = TextEditingController(text: widget.initialQuery);
+    _category = widget.initialCategory;
+    _condition = widget.initialCondition;
+    _maxDistanceKm = widget.initialMaxDistanceKm;
+    _price = RangeValues(
+      widget.initialPriceRange.start.clamp(0.0, _maxSliderPrice),
+      widget.initialPriceRange.end.clamp(0.0, _maxSliderPrice),
+    );
+  }
 
   @override
   void dispose() {
@@ -30,8 +66,46 @@ class _FilterScreenState extends State<FilterScreen> {
     super.dispose();
   }
 
+  int? _matchingCount(UserLocationState userLoc) {
+    if (widget.availableProducts.isEmpty) return null;
+    final query = _searchController.text.trim().toLowerCase();
+    return widget.availableProducts.where((p) {
+      if (_category != 'All' &&
+          p.category.toLowerCase() != _category.toLowerCase()) {
+        return false;
+      }
+      if (p.price < _price.start || p.price > _price.end) {
+        return false;
+      }
+      if (_condition != 'All' &&
+          !p.grade.toLowerCase().contains(_condition.toLowerCase())) {
+        return false;
+      }
+      if (query.isNotEmpty) {
+        final searchable =
+            '${p.name} ${p.brand} ${p.category} ${p.pickupLocation}'
+                .toLowerCase();
+        if (!searchable.contains(query)) return false;
+      }
+      if (_maxDistanceKm != null && userLoc.hasLocation) {
+        if (p.latitude == null || p.longitude == null) return false;
+        final km = LocationService.instance.calculateDistanceKm(
+          userLoc.point!.latitude,
+          userLoc.point!.longitude,
+          p.latitude!,
+          p.longitude!,
+        );
+        if (km > _maxDistanceKm!) return false;
+      }
+      return true;
+    }).length;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final userLoc = ref.watch(userLocationProvider);
+    final count = _matchingCount(userLoc);
+
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
@@ -68,7 +142,7 @@ class _FilterScreenState extends State<FilterScreen> {
         children: [
           _buildSearchField(),
           const SizedBox(height: 12),
-          _buildRadiusCard(),
+          _buildRadiusCard(userLoc),
           const SizedBox(height: 12),
           _buildPriceCard(),
           const SizedBox(height: 12),
@@ -94,11 +168,12 @@ class _FilterScreenState extends State<FilterScreen> {
                   maxPrice: _price.end,
                   condition: _condition,
                   query: _searchController.text.trim(),
+                  maxDistanceKm: _maxDistanceKm,
                 ),
               ),
               icon: const Icon(Icons.check_rounded, size: 18),
               label: Text(
-                'Show ${_category == 'All' ? '46' : '18'} Results',
+                count == null ? 'Apply Filters' : 'Show $count Results',
                 style: GoogleFonts.plusJakartaSans(
                   fontSize: 14,
                   fontWeight: FontWeight.w800,
@@ -122,11 +197,15 @@ class _FilterScreenState extends State<FilterScreen> {
   Widget _buildSearchField() {
     return TextField(
       controller: _searchController,
+      onChanged: (_) => setState(() {}),
       decoration: InputDecoration(
         hintText: 'Search by item, brand, or style',
         prefixIcon: const Icon(Icons.search_rounded, color: _muted),
         suffixIcon: IconButton(
-          onPressed: () => _searchController.clear(),
+          onPressed: () {
+            _searchController.clear();
+            setState(() {});
+          },
           icon: const Icon(Icons.close_rounded, color: _muted),
         ),
         filled: true,
@@ -138,12 +217,59 @@ class _FilterScreenState extends State<FilterScreen> {
     );
   }
 
-  Widget _buildRadiusCard() {
+  Widget _buildRadiusCard(UserLocationState userLoc) {
+    const radii = <double?>[null, 3, 5, 10, 25];
     return _section(
-      title: 'Pickup location',
-      child: Text(
-        'Distance filtering is not available yet. Results can be filtered by category, price, condition, and item text.',
-        style: _bodyStyle(),
+      title: 'Pickup radius',
+      trailing: userLoc.hasLocation ? userLoc.label : 'Set area',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: radii
+                .map(
+                  (km) => ChoiceChip(
+                    label: Text(km == null ? 'Any distance' : '${km.toInt()} km'),
+                    selected: _maxDistanceKm == km,
+                    selectedColor: _darkTeal,
+                    labelStyle: GoogleFonts.plusJakartaSans(
+                      fontSize: 12,
+                      color: _maxDistanceKm == km ? Colors.white : _ink,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    onSelected: (_) => setState(() => _maxDistanceKm = km),
+                  ),
+                )
+                .toList(),
+          ),
+          if (!userLoc.hasLocation) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Set your location to filter listings by distance.',
+                    style: _bodyStyle(),
+                  ),
+                ),
+                TextButton.icon(
+                  onPressed: () async {
+                    final picked = await OsmLocationPickerSheet.show(context);
+                    if (picked != null && mounted) {
+                      ref
+                          .read(userLocationProvider.notifier)
+                          .setManual(picked.point, picked.address);
+                    }
+                  },
+                  icon: const Icon(Icons.map_outlined, size: 16),
+                  label: const Text('Pick map'),
+                ),
+              ],
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -157,8 +283,8 @@ class _FilterScreenState extends State<FilterScreen> {
           RangeSlider(
             values: _price,
             min: 0,
-            max: 150000,
-            divisions: 6,
+            max: _maxSliderPrice,
+            divisions: 12,
             activeColor: _darkTeal,
             labels: RangeLabels(
               'Rp ${_price.start.round()}',
@@ -333,9 +459,11 @@ class _FilterScreenState extends State<FilterScreen> {
 
   void _reset() {
     setState(() {
-      _price = const RangeValues(0, 150000);
+      _searchController.clear();
+      _price = const RangeValues(0, _maxSliderPrice);
       _category = 'All';
       _condition = 'All';
+      _maxDistanceKm = null;
       _localPickup = true;
       _verified = false;
     });
@@ -349,6 +477,7 @@ class FilterResult {
     required this.maxPrice,
     required this.condition,
     required this.query,
+    this.maxDistanceKm,
   });
 
   final String category;
@@ -356,4 +485,5 @@ class FilterResult {
   final double maxPrice;
   final String condition;
   final String query;
+  final double? maxDistanceKm;
 }

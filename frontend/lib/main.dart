@@ -7,7 +7,14 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'features/auth/presentation/screens/auth_startup_gate.dart';
 import 'features/auth/presentation/widgets/seller_only_gate.dart';
+import 'features/chat/presentation/screens/chat_inbox_screen.dart';
+import 'features/checkout/presentation/screens/cart_screen.dart';
+import 'features/help_center/presentation/screens/help_center_screen.dart';
+import 'features/notifications/presentation/screens/notifications_screen.dart';
+import 'features/orders/presentation/screens/orders_screen.dart';
+import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/search/presentation/screens/search.dart';
+import 'features/settings/presentation/screens/settings_screen.dart';
 import 'features/add_product/presentation/screens/add_product_screen.dart';
 
 void main() async {
@@ -95,6 +102,13 @@ class ThriftyApp extends StatelessWidget {
         '/sell-item': (context) => const SellerOnlyGate(
           child: AddProductScreen(),
         ),
+        '/profile': (context) => const ProfileScreen(),
+        '/orders': (context) => const OrdersScreen(),
+        '/inbox': (context) => const ChatInboxScreen(),
+        '/cart': (context) => const CartScreen(),
+        '/notifications': (context) => const NotificationsScreen(),
+        '/settings': (context) => const SettingsScreen(),
+        '/help': (context) => const HelpCenterScreen(),
       },
     );
   }

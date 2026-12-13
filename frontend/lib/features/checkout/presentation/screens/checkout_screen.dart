@@ -1,5 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+import '../../../../core/models/product_model.dart';
+import '../../../../core/state/cart_provider.dart';
+import '../../../../core/state/notifications_provider.dart';
+import '../../../../core/state/orders_provider.dart';
+import '../../../../core/state/user_location_provider.dart';
+import '../../../../shared/widgets/osm_location_picker_sheet.dart';
+import '../../../auth/presentation/providers/auth_state_providers.dart';
+import '../../../orders/presentation/screens/order_confirmation_screen.dart';
 
 const _bg = Color(0xFFFBF9FF);
 const _surface = Colors.white;
@@ -9,23 +19,55 @@ const _teal = Color(0xFF0E3436);
 const _line = Color(0xFFE5E3EF);
 const _cyan = Color(0xFFCFF5FA);
 
-class CheckoutScreen extends StatefulWidget {
+class CheckoutScreen extends ConsumerStatefulWidget {
   const CheckoutScreen({
     super.key,
     required this.subtotal,
     required this.itemCount,
+    this.items = const <ProductModel>[],
   });
 
   final int subtotal;
   final int itemCount;
+  final List<ProductModel> items;
 
   @override
-  State<CheckoutScreen> createState() => _CheckoutScreenState();
+  ConsumerState<CheckoutScreen> createState() => _CheckoutScreenState();
 }
 
-class _CheckoutScreenState extends State<CheckoutScreen> {
+class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   String _paymentMethod = 'QRIS';
   bool _placingOrder = false;
+  String? _customBuyerName;
+  String? _customPickupArea;
+  String _pickupNotes = 'Arrange a public meetup with the seller';
+
+  String _resolvedBuyerName() {
+    if (_customBuyerName != null && _customBuyerName!.trim().isNotEmpty) {
+      return _customBuyerName!.trim();
+    }
+    final profile = ref.watch(currentSupabaseProfileProvider).value;
+    final displayName = profile?['display_name']?.toString().trim();
+    if (displayName != null && displayName.isNotEmpty) return displayName;
+    final email = ref.watch(currentSupabaseUserProvider)?.email;
+    if (email != null && email.contains('@')) return email.split('@').first;
+    return 'Thrifty Buyer';
+  }
+
+  String _resolvedPickupArea() {
+    if (_customPickupArea != null && _customPickupArea!.trim().isNotEmpty) {
+      return _customPickupArea!.trim();
+    }
+    final userLoc = ref.watch(userLocationProvider);
+    if (userLoc.hasLocation && userLoc.label.trim().isNotEmpty) {
+      return userLoc.label.trim();
+    }
+    if (widget.items.isNotEmpty &&
+        widget.items.first.pickupLocation.trim().isNotEmpty) {
+      return widget.items.first.pickupLocation.trim();
+    }
+    return 'Bandung / Malang Public Meetup';
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +90,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             title: 'Pickup details',
             icon: Icons.location_on_outlined,
             trailing: TextButton(
-              onPressed: () => _showMessage('Address editing is coming soon.'),
+              onPressed: _openMeetupEditor,
               child: Text(
                 'Edit',
                 style: _bodyStyle(11, color: _teal, weight: FontWeight.w800),
@@ -64,12 +106,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        'Dinda Putri',
+                        _resolvedBuyerName(),
                         style: _bodyStyle(12, weight: FontWeight.w800),
                       ),
                       const SizedBox(height: 3),
                       Text(
-                        'Bandung Central · Arrange a public meetup with the seller',
+                        '${_resolvedPickupArea()} · $_pickupNotes',
                         style: _bodyStyle(10, color: _muted),
                       ),
                     ],
@@ -287,17 +329,147 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ],
       );
 
-  Future<void> _placeOrder() async {
-    setState(() => _placingOrder = true);
-    await Future<void>.delayed(const Duration(milliseconds: 450));
-    if (!mounted) return;
-    setState(() => _placingOrder = false);
-    Navigator.pop(context, _paymentMethod);
+  Future<void> _openMeetupEditor() async {
+    final buyerController = TextEditingController(text: _resolvedBuyerName());
+    final areaController = TextEditingController(text: _resolvedPickupArea());
+    final notesController = TextEditingController(text: _pickupNotes);
+
+    final saved = await showModalBottomSheet<bool>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheetCtx) => Padding(
+        padding: EdgeInsets.fromLTRB(
+          18,
+          18,
+          18,
+          18 + MediaQuery.of(sheetCtx).viewInsets.bottom,
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Edit meetup details', style: _titleStyle(16)),
+              const SizedBox(height: 12),
+              TextField(
+                controller: buyerController,
+                decoration: InputDecoration(
+                  labelText: 'Buyer name',
+                  filled: true,
+                  fillColor: _bg,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: areaController,
+                decoration: InputDecoration(
+                  labelText: 'Meetup location / area',
+                  filled: true,
+                  fillColor: _bg,
+                  suffixIcon: IconButton(
+                    tooltip: 'Pick on map',
+                    icon: const Icon(Icons.map_outlined, color: _teal),
+                    onPressed: () async {
+                      final picked = await OsmLocationPickerSheet.show(
+                        sheetCtx,
+                        initialPoint: ref.read(userLocationProvider).point,
+                        initialAddress: areaController.text,
+                      );
+                      if (picked != null) {
+                        areaController.text = picked.address;
+                        ref
+                            .read(userLocationProvider.notifier)
+                            .setManual(picked.point, picked.address);
+                      }
+                    },
+                  ),
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              TextField(
+                controller: notesController,
+                maxLines: 2,
+                decoration: InputDecoration(
+                  labelText: 'Meetup note',
+                  filled: true,
+                  fillColor: _bg,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              SizedBox(
+                width: double.infinity,
+                height: 46,
+                child: FilledButton(
+                  onPressed: () => Navigator.of(sheetCtx).pop(true),
+                  style: FilledButton.styleFrom(backgroundColor: _teal),
+                  child: const Text('Save details'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    if (saved == true && mounted) {
+      setState(() {
+        _customBuyerName = buyerController.text.trim();
+        _customPickupArea = areaController.text.trim();
+        if (notesController.text.trim().isNotEmpty) {
+          _pickupNotes = notesController.text.trim();
+        }
+      });
+    }
+    buyerController.dispose();
+    areaController.dispose();
+    notesController.dispose();
   }
 
-  void _showMessage(String message) =>
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(message)));
+  Future<void> _placeOrder() async {
+    setState(() => _placingOrder = true);
+    final buyer = _resolvedBuyerName();
+    final pickup = _resolvedPickupArea();
+    final order = await ref.read(ordersProvider.notifier).placeOrder(
+          items: widget.items,
+          subtotal: widget.subtotal,
+          paymentMethod: _paymentMethod,
+          buyerName: buyer,
+          pickupLocation: pickup,
+          pickupNotes: _pickupNotes,
+        );
+    for (final item in widget.items) {
+      ref.read(cartProvider.notifier).remove(item);
+    }
+    if (widget.items.isEmpty) {
+      ref.read(cartProvider.notifier).clear();
+    }
+    ref.read(notificationsProvider.notifier).add(
+          title: 'Order ${order.id} placed',
+          message:
+              '${widget.itemCount} item(s) reserved via $_paymentMethod for meetup at $pickup.',
+          category: AppNotificationCategory.order,
+        );
+    if (!mounted) return;
+    setState(() => _placingOrder = false);
+    await Navigator.of(context).pushReplacement(
+      MaterialPageRoute(
+        builder: (_) => OrderConfirmationScreen(order: order),
+      ),
+    );
+  }
 }
 
 String _rupiah(int amount) =>

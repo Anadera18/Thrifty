@@ -1,8 +1,13 @@
-import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thrifty/features/product_detail/presentation/screens/product_detail.dart';
+
 import '../../../../core/models/product_model.dart';
+import '../../../../core/services/location_service.dart';
 import '../../../../core/services/supabase_product_service.dart';
+import '../../../../core/state/user_location_provider.dart';
+import '../../../profile/presentation/screens/profile_screen.dart';
 
 const Color _green = Color(0xFF006400);
 const Color _background = Color(0xFFF8F9FB);
@@ -108,15 +113,22 @@ class _FilterSearchScreenState extends State<FilterSearchScreen> {
             icon: const Icon(Icons.refresh, color: Colors.black87),
             onPressed: _resetFilters,
           ),
-          const Padding(
-            padding: EdgeInsets.only(right: 12),
-            child: CircleAvatar(
-              radius: 16,
-              backgroundColor: Colors.black87,
-              child: Icon(
-                Icons.person_outline,
-                color: Colors.white,
-                size: 18,
+          Padding(
+            padding: const EdgeInsets.only(right: 12),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(18),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(builder: (_) => const ProfileScreen()),
+              ),
+              child: const CircleAvatar(
+                radius: 16,
+                backgroundColor: Colors.black87,
+                child: Icon(
+                  Icons.person_outline,
+                  color: Colors.white,
+                  size: 18,
+                ),
               ),
             ),
           ),
@@ -558,7 +570,7 @@ class _FilterSearchScreenState extends State<FilterSearchScreen> {
 // HALAMAN HASIL PENCARIAN
 // ============================================================
 
-class SearchResultsScreen extends StatefulWidget {
+class SearchResultsScreen extends ConsumerStatefulWidget {
   final String query;
   final String category;
   final double maxPrice;
@@ -573,10 +585,11 @@ class SearchResultsScreen extends StatefulWidget {
   });
 
   @override
-  State<SearchResultsScreen> createState() => _SearchResultsScreenState();
+  ConsumerState<SearchResultsScreen> createState() =>
+      _SearchResultsScreenState();
 }
 
-class _SearchResultsScreenState extends State<SearchResultsScreen> {
+class _SearchResultsScreenState extends ConsumerState<SearchResultsScreen> {
   final SupabaseProductService _productService = SupabaseProductService();
   late Future<List<ProductModel>> _productsFuture;
 
@@ -627,7 +640,21 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
             );
           }
 
-          final allProducts = snapshot.data ?? const <ProductModel>[];
+          final userLoc = ref.watch(userLocationProvider);
+          final allProducts = (snapshot.data ?? const <ProductModel>[]).map((p) {
+            if (!userLoc.hasLocation ||
+                p.latitude == null ||
+                p.longitude == null) {
+              return p;
+            }
+            final km = LocationService.instance.calculateDistanceKm(
+              userLoc.point!.latitude,
+              userLoc.point!.longitude,
+              p.latitude!,
+              p.longitude!,
+            );
+            return p.copyWith(distance: '${km.toStringAsFixed(1)} km');
+          }).toList(growable: false);
           final normalizedQuery = widget.query.trim().toLowerCase();
           final filteredProducts = allProducts.where((product) {
             final searchable = '${product.name} ${product.brand} ${product.category} ${product.pickupLocation}'.toLowerCase();
@@ -645,7 +672,12 @@ class _SearchResultsScreenState extends State<SearchResultsScreen> {
               children: [
                 Text('${filteredProducts.length} listings found', style: const TextStyle(color: Colors.black54, fontSize: 14)),
                 const SizedBox(height: 10),
-                const Text('Distance filtering is unavailable; pickup locations are shown on each listing.', style: TextStyle(color: Colors.black45, fontSize: 12)),
+                Text(
+                  userLoc.hasLocation
+                      ? 'Showing pickup distances from ${userLoc.label}.'
+                      : 'Pickup locations are shown on each listing.',
+                  style: const TextStyle(color: Colors.black45, fontSize: 12),
+                ),
                 const SizedBox(height: 14),
                 Expanded(
                   child: filteredProducts.isEmpty

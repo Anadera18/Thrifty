@@ -3,16 +3,23 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/state/chat_provider.dart';
+import '../../../../core/state/orders_provider.dart';
+import '../../../../core/state/user_location_provider.dart';
+import '../../../../shared/widgets/osm_location_picker_sheet.dart';
 import '../../../auth/presentation/providers/auth_state_providers.dart';
 import '../../../auth/presentation/widgets/seller_only_gate.dart';
 import '../../../auth/presentation/screens/login_screen.dart';
+import '../../../chat/presentation/screens/chat_inbox_screen.dart';
 import '../../../home/presentation/screens/home_screen.dart';
 import '../../../my_listings/presentation/screens/my_listings_screen.dart';
 import '../../../onboarding/presentation/screens/welcome_flow.dart';
+import '../../../orders/presentation/screens/orders_screen.dart';
 import '../../../product_detail/presentation/screens/product_detail.dart';
 import '../../../saved_items/presentation/screens/saved_items_screen.dart';
 import '../../../settings/presentation/screens/settings_screen.dart';
 import '../../../help_center/presentation/screens/help_center_screen.dart';
+import 'edit_profile_screen.dart';
 
 const _bg = Color(0xFFFBF9FF);
 const _surface = Colors.white;
@@ -210,10 +217,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
               ),
               InkWell(
-                onTap: () => _showMessage(
-                  context,
-                  'Profile editing will be available soon.',
-                ),
+                onTap: () {
+                  final signedIn =
+                      ref.read(currentSupabaseUserProvider) != null;
+                  if (!signedIn) {
+                    _openLogin(context);
+                    return;
+                  }
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const EditProfileScreen(),
+                    ),
+                  );
+                },
                 borderRadius: BorderRadius.circular(24),
                 child: const CircleAvatar(
                   radius: 20,
@@ -242,6 +258,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   Widget _buildStatsRow(bool isSeller) {
+    final loc = ref.watch(userLocationProvider);
+    final orders = ref.watch(ordersProvider);
+    final radiusValue = loc.radiusKm == null
+        ? 'ALL'
+        : '${loc.radiusKm!.toInt()} KM';
     if (!isSeller) {
       return Row(
         children: [
@@ -252,19 +273,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
           ),
           const SizedBox(width: 10),
-          const Expanded(
-            child: _StatCard(value: '5 KM', label: 'RADIUS'),
+          Expanded(
+            child: _StatCard(value: radiusValue, label: 'RADIUS'),
           ),
         ],
       );
     }
-    return const Row(
+    return Row(
       children: [
         Expanded(
-          child: _StatCard(value: 'Seller', label: 'ACCOUNT ROLE'),
+          child: _StatCard(value: '${orders.length}', label: 'ORDERS'),
         ),
-        SizedBox(width: 10),
-        Expanded(child: _StatCard(value: 'Enabled', label: 'SELLER FEATURES')),
+        const SizedBox(width: 10),
+        Expanded(child: _StatCard(value: radiusValue, label: 'RADIUS')),
       ],
     );
   }
@@ -327,6 +348,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   );
 
   Widget _buildMenuCard(BuildContext context, bool isSeller) {
+    final loc = ref.watch(userLocationProvider);
+    final orders = ref.watch(ordersProvider);
+    final threads = ref.watch(chatInboxProvider);
+    final radiusLabel = loc.radiusKm == null
+        ? 'Any distance'
+        : '${loc.radiusKm!.toInt()} km radius';
+    final areaText = loc.hasLocation ? loc.label : 'Area not set';
+
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -353,6 +382,28 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const _MenuDivider(),
           ],
           _MenuTile(
+            icon: Icons.receipt_long_outlined,
+            title: 'My orders',
+            subtitle: orders.isEmpty
+                ? 'Track your local meetup purchases'
+                : '${orders.length} ${orders.length == 1 ? 'order' : 'orders'} in your history',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const OrdersScreen()),
+            ),
+          ),
+          const _MenuDivider(),
+          _MenuTile(
+            icon: Icons.chat_bubble_outline_rounded,
+            title: 'Messages',
+            subtitle: threads.isEmpty
+                ? 'Chat with local sellers'
+                : '${threads.length} ${threads.length == 1 ? 'conversation' : 'conversations'}',
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const ChatInboxScreen()),
+            ),
+          ),
+          const _MenuDivider(),
+          _MenuTile(
             icon: Icons.bookmark_outline_rounded,
             title: 'Saved items',
             subtitle: 'Your favorite thrift finds',
@@ -364,15 +415,14 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           _MenuTile(
             icon: Icons.location_on_outlined,
             title: 'Location & radius',
-            subtitle: 'Bandung Central • 5 km loop',
-            onTap: () =>
-                _showMessage(context, 'Location radius is set to 5 km.'),
+            subtitle: '$areaText • $radiusLabel',
+            onTap: () => _openLocationRadiusSheet(context),
           ),
           const _MenuDivider(),
           _MenuTile(
             icon: Icons.settings_outlined,
             title: 'Account settings',
-            subtitle: 'Payouts, addresses & security',
+            subtitle: 'Notifications, security & password',
             onTap: () => Navigator.of(
               context,
             ).push(MaterialPageRoute(builder: (_) => const SettingsScreen())),
@@ -446,6 +496,127 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     Navigator.of(context).pushAndRemoveUntil(
       MaterialPageRoute<void>(builder: (_) => const LoginScreen()),
       (route) => false,
+    );
+  }
+
+  Future<void> _openLocationRadiusSheet(BuildContext context) async {
+    const radii = <double?>[null, 3, 5, 10, 25];
+    await showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: _surface,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      ),
+      builder: (sheetCtx) => Consumer(
+        builder: (sheetCtx, sheetRef, _) {
+          final loc = sheetRef.watch(userLocationProvider);
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(18, 18, 18, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Location & discovery radius',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w800,
+                    color: _ink,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  loc.hasLocation
+                      ? 'Current area: ${loc.label}'
+                      : 'Location not set yet. Detect GPS or pick your neighborhood on the map.',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 12.5,
+                    color: _muted,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: loc.isLocating
+                            ? null
+                            : () => sheetRef
+                                  .read(userLocationProvider.notifier)
+                                  .detect(),
+                        icon: loc.isLocating
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.my_location_rounded, size: 17),
+                        label: const Text('Detect GPS'),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton.icon(
+                        onPressed: () async {
+                          final picked = await OsmLocationPickerSheet.show(
+                            sheetCtx,
+                            initialPoint: loc.point,
+                            initialAddress: loc.hasLocation ? loc.label : null,
+                          );
+                          if (picked != null) {
+                            sheetRef
+                                .read(userLocationProvider.notifier)
+                                .setManual(picked.point, picked.address);
+                          }
+                        },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _darkTeal,
+                        ),
+                        icon: const Icon(Icons.map_outlined, size: 17),
+                        label: const Text('Pick map'),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Nearby distance filter',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: _ink,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: radii
+                      .map(
+                        (km) => ChoiceChip(
+                          label: Text(km == null ? 'All' : '${km.toInt()} km'),
+                          selected: loc.radiusKm == km,
+                          selectedColor: _darkTeal,
+                          labelStyle: GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            color: loc.radiusKm == km ? Colors.white : _ink,
+                            fontWeight: FontWeight.w600,
+                          ),
+                          onSelected: (_) => sheetRef
+                              .read(userLocationProvider.notifier)
+                              .setRadius(km),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 

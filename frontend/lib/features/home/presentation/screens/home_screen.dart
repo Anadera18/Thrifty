@@ -8,13 +8,17 @@ import '../../../auth/presentation/widgets/seller_only_gate.dart';
 import '../../../profile/presentation/screens/profile_screen.dart';
 import '../../../my_listings/presentation/screens/my_listings_screen.dart';
 import '../../../add_product/presentation/screens/add_product_screen.dart';
-import '../../../checkout/presentation/screens/checkout_screen.dart';
+import '../../../chat/presentation/screens/chat_inbox_screen.dart';
+import '../../../checkout/presentation/screens/cart_screen.dart';
 import '../../../notifications/presentation/screens/notifications_screen.dart';
 import '../../../product_detail/presentation/screens/product_detail.dart';
 import '../../../saved_items/presentation/screens/saved_items_screen.dart';
 import '../../../../core/models/product_model.dart';
 import '../../../../core/services/supabase_product_service.dart';
 import '../../../../core/services/location_service.dart';
+import '../../../../core/state/cart_provider.dart';
+import '../../../../core/state/chat_provider.dart';
+import '../../../../core/state/notifications_provider.dart';
 import '../../../../core/state/user_location_provider.dart';
 import 'package:latlong2/latlong.dart';
 import '../../../../shared/widgets/osm_location_picker_sheet.dart';
@@ -40,7 +44,6 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> {
   final _searchController = TextEditingController();
   final SupabaseProductService _productService = SupabaseProductService();
-  final List<ProductModel> _cart = [];
 
   List<ProductModel> _products = [];
   bool _isLoading = true;
@@ -50,7 +53,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   String _activeCategory = 'All';
   RangeValues _priceRange = const RangeValues(0, 300000);
   String _condition = 'All';
-  double? _maxDistanceKm; // null means any distance
   bool _sortByNearest = false;
 
   @override
@@ -212,9 +214,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       final displayProduct = product.copyWith(
                         distance: _distanceLabelFor(product, locationPoint),
                       );
+                      final cart = ref.watch(cartProvider);
                       return _ProductCard(
                         product: displayProduct,
-                        inCart: _cart.any((item) => item.id == product.id),
+                        inCart: cart.any((item) => item.id == product.id),
                         onAddToCart: () => _addToCart(product),
                         onOpen: () => _openProduct(product),
                         isSaved: SavedProductsStore.contains(
@@ -321,15 +324,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
         ),
         _roundIcon(
+          Icons.chat_bubble_outline_rounded,
+          hasDot: ref.watch(chatInboxProvider).any((t) => t.unreadCount > 0),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const ChatInboxScreen()),
+          ),
+        ),
+        const SizedBox(width: 6),
+        _roundIcon(
           Icons.notifications_none_rounded,
-          hasDot: true,
+          hasDot: ref.watch(unreadNotificationsCountProvider) > 0,
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => const NotificationsScreen()),
           ),
         ),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         _cartButton(),
-        const SizedBox(width: 8),
+        const SizedBox(width: 6),
         _roundIcon(
           Icons.person_outline_rounded,
           onTap: () => _openProfile(context),
@@ -339,6 +350,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _cartButton() {
+    final cartCount = ref.watch(cartProvider).length;
     return InkWell(
       onTap: _openCart,
       borderRadius: BorderRadius.circular(24),
@@ -351,7 +363,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             const Center(
               child: Icon(Icons.shopping_cart_outlined, color: _darkTeal),
             ),
-            if (_cart.isNotEmpty)
+            if (cartCount > 0)
               Positioned(
                 right: 0,
                 top: 0,
@@ -367,7 +379,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     shape: BoxShape.circle,
                   ),
                   child: Text(
-                    '${_cart.length}',
+                    '$cartCount',
                     style: const TextStyle(
                       color: Colors.white,
                       fontSize: 10,
@@ -630,9 +642,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   Widget _radiusChip(String label, double? km) {
-    final isSelected = _maxDistanceKm == km;
+    final isSelected = ref.watch(userLocationProvider).radiusKm == km;
     return InkWell(
-      onTap: () => setState(() => _maxDistanceKm = km),
+      onTap: () => ref.read(userLocationProvider.notifier).setRadius(km),
       borderRadius: BorderRadius.circular(10),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -743,9 +755,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   Future<void> _openFilters(BuildContext context) async {
     final result = await Navigator.of(context).push<FilterResult>(
-      MaterialPageRoute(builder: (_) => const FilterScreen()),
+      MaterialPageRoute(
+        builder: (_) => FilterScreen(
+          initialCategory: _activeCategory,
+          initialPriceRange: _priceRange,
+          initialCondition: _condition,
+          initialMaxDistanceKm: ref.read(userLocationProvider).radiusKm,
+          initialQuery: _searchController.text,
+          availableProducts: _products,
+        ),
+      ),
     );
     if (!mounted) return;
+    if (result != null) {
+      ref
+          .read(userLocationProvider.notifier)
+          .setRadius(result.maxDistanceKm);
+    }
     setState(() {
       _selectedNav = 0;
       if (result != null) {
@@ -759,7 +785,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   List<ProductModel> get _visibleProducts {
     final query = _searchController.text.trim().toLowerCase();
-    final userLocation = ref.read(userLocationProvider).point;
+    final locationState = ref.read(userLocationProvider);
+    final userLocation = locationState.point;
+    final maxDistanceKm = locationState.radiusKm;
 
     var filtered = _products.where((product) {
       final matchesQuery = query.isEmpty ||
@@ -777,7 +805,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ? (grade.contains('GRADE A') || grade.contains('MINT') || grade.contains('LIKE NEW'))
           : grade.contains('GRADE $_condition');
 
-      final matchesRadius = _maxDistanceKm == null
+      final matchesRadius = maxDistanceKm == null
           ? true
           : (product.latitude == null ||
                   product.longitude == null ||
@@ -791,7 +819,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                     product.latitude!,
                     product.longitude!,
                   ) <=
-                  _maxDistanceKm!);
+                  maxDistanceKm);
 
       return matchesQuery &&
           matchesCategory &&
@@ -874,40 +902,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   void _addToCart(ProductModel product) {
-    if (_cart.any((item) => item.id == product.id)) {
+    final added = ref.read(cartProvider.notifier).add(product);
+    if (!added) {
       _showLocalMessage('This item is already in your cart.');
       return;
     }
-    setState(() => _cart.add(product));
     _showLocalMessage('${product.name} added to your cart.');
   }
 
   Future<void> _openCart() async {
     await Navigator.of(context).push<void>(
-      MaterialPageRoute(
-        builder: (_) => _CartScreen(
-          items: _cart,
-          onRemove: (product) => setState(() => _cart.remove(product)),
-          onCheckout: () async {
-            final paymentMethod = await Navigator.of(context).push<String>(
-              MaterialPageRoute(
-                builder: (_) => CheckoutScreen(
-                  subtotal: _cartTotal,
-                  itemCount: _cart.length,
-                ),
-              ),
-            );
-            if (paymentMethod == null || !mounted) return;
-            setState(_cart.clear);
-            Navigator.of(context).pop();
-            _showLocalMessage('Order placed via $paymentMethod.');
-          },
-        ),
-      ),
+      MaterialPageRoute(builder: (_) => const CartScreen()),
     );
   }
-
-  int get _cartTotal => _cart.fold(0, (sum, item) => sum + item.price);
 }
 
 class _ProductCard extends StatelessWidget {
@@ -1143,205 +1150,6 @@ class _ProductCard extends StatelessWidget {
           color: Colors.white,
         ),
       ),
-    );
-  }
-}
-
-class _CartScreen extends StatefulWidget {
-  const _CartScreen({
-    required this.items,
-    required this.onRemove,
-    required this.onCheckout,
-  });
-
-  final List<ProductModel> items;
-  final ValueChanged<ProductModel> onRemove;
-  final Future<void> Function() onCheckout;
-
-  @override
-  State<_CartScreen> createState() => _CartScreenState();
-}
-
-class _CartScreenState extends State<_CartScreen> {
-  late final List<ProductModel> _items = List.of(widget.items);
-
-  int get _total => _items.fold(0, (sum, item) => sum + item.price);
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: _background,
-      appBar: AppBar(
-        backgroundColor: _background,
-        title: Text(
-          'My cart (${_items.length})',
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            color: _ink,
-          ),
-        ),
-      ),
-      body: _items.isEmpty
-          ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.shopping_cart_outlined,
-                    size: 52,
-                    color: _muted,
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Your cart is empty',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w700,
-                      color: _ink,
-                    ),
-                  ),
-                ],
-              ),
-            )
-          : ListView.separated(
-              padding: const EdgeInsets.all(16),
-              itemCount: _items.length,
-              separatorBuilder: (_, __) => const SizedBox(height: 10),
-              itemBuilder: (context, index) {
-                final item = _items[index];
-                return Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: _surface,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(color: _line),
-                  ),
-                  child: Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: item.imageUrls.isNotEmpty
-                            ? CachedNetworkImage(
-                                imageUrl: item.imageUrls.first,
-                                width: 58,
-                                height: 58,
-                                fit: BoxFit.cover,
-                                placeholder: (context, url) =>
-                                    _cartPlaceholder(),
-                                errorWidget: (context, url, error) =>
-                                    _cartPlaceholder(),
-                              )
-                            : _cartPlaceholder(),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              item.name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                                color: _ink,
-                              ),
-                            ),
-                            Text(
-                              item.brand,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 11,
-                                color: _muted,
-                              ),
-                            ),
-                            Text(
-                              item.formattedPrice,
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
-                                fontWeight: FontWeight.w800,
-                                color: _darkTeal,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                      IconButton(
-                        tooltip: 'Remove from cart',
-                        onPressed: () {
-                          final removed = _items.removeAt(index);
-                          setState(() {});
-                          widget.onRemove(removed);
-                        },
-                        icon: const Icon(
-                          Icons.delete_outline_rounded,
-                          color: Color(0xFFB91C1C),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              },
-            ),
-      bottomNavigationBar: _items.isEmpty
-          ? null
-          : SafeArea(
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(16, 12, 16, 16),
-                decoration: const BoxDecoration(
-                  color: _surface,
-                  border: Border(top: BorderSide(color: _line)),
-                ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Row(
-                      children: [
-                        Text(
-                          'Subtotal',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 14,
-                            color: _muted,
-                          ),
-                        ),
-                        const Spacer(),
-                        Text(
-                          'Rp $_total',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: _ink,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 10),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 48,
-                      child: ElevatedButton(
-                        onPressed: () => widget.onCheckout(),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: _darkTeal,
-                          foregroundColor: Colors.white,
-                        ),
-                        child: const Text('Checkout'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-    );
-  }
-
-  Widget _cartPlaceholder() {
-    return Container(
-      width: 58,
-      height: 58,
-      color: const Color(0xFFD9E8EA),
-      child: const Icon(Icons.checkroom_rounded, color: Color(0xFF4F7880)),
     );
   }
 }

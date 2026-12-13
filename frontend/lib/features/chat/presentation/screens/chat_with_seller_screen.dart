@@ -1,7 +1,11 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/state/chat_provider.dart';
 import '../../../product_detail/presentation/screens/product_detail.dart';
+import '../../../profile/presentation/screens/seller_store_screen.dart';
 
 const _bg = Color(0xFFFBF9FF);
 const _teal = Color(0xFF0E3436);
@@ -9,25 +13,30 @@ const _ink = Color(0xFF111827);
 const _muted = Color(0xFF5B6270);
 const _line = Color(0xFFE5E3EF);
 
-class ChatWithSellerScreen extends StatefulWidget {
+class ChatWithSellerScreen extends ConsumerStatefulWidget {
   const ChatWithSellerScreen({super.key, required this.product});
 
   final ProductDetailsData product;
 
   @override
-  State<ChatWithSellerScreen> createState() => _ChatWithSellerScreenState();
+  ConsumerState<ChatWithSellerScreen> createState() =>
+      _ChatWithSellerScreenState();
 }
 
-class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
+class _ChatWithSellerScreenState extends ConsumerState<ChatWithSellerScreen> {
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
-  final List<_ChatMessage> _messages = [
-    _ChatMessage(
-      'Hi! Thanks for checking out this item. Feel free to ask me anything.',
-      false,
-      DateTime.now(),
-    ),
-  ];
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      final notifier = ref.read(chatInboxProvider.notifier);
+      final thread = notifier.ensureThread(widget.product);
+      notifier.markThreadRead(thread.threadId);
+    });
+  }
 
   @override
   void dispose() {
@@ -39,6 +48,32 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
+    final threads = ref.watch(chatInboxProvider);
+    final threadId = ref.read(chatInboxProvider.notifier).threadIdFor(product);
+    ChatThread? activeThread;
+    for (final thread in threads) {
+      if (thread.threadId == threadId) {
+        activeThread = thread;
+        break;
+      }
+    }
+
+    final messages =
+        activeThread?.messages ??
+        [
+          ChatMessageEntry(
+            text:
+                'Hi! Thanks for checking out "${product.name}". Feel free to ask about condition or meetup time.',
+            fromCurrentUser: false,
+            sentAt: DateTime.now(),
+          ),
+        ];
+
+    final sellerName =
+        product.sellerName.trim().isEmpty ? 'Seller' : product.sellerName.trim();
+    final sellerAvatar =
+        product.sellerAvatar.trim().isEmpty ? 'S' : product.sellerAvatar.trim();
+
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
@@ -49,39 +84,62 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
           icon: const Icon(Icons.arrow_back_rounded, color: _ink),
         ),
         titleSpacing: 0,
-        title: Row(
-          children: [
-            const CircleAvatar(
-              radius: 19,
-              backgroundColor: _teal,
-              child: Text(
-                'DP',
-                style: TextStyle(color: Colors.white, fontSize: 12),
+        title: InkWell(
+          borderRadius: BorderRadius.circular(10),
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => SellerStoreScreen(
+                sellerId: product.sellerId,
+                sellerName: sellerName,
+                sellerAvatar: sellerAvatar,
+                pickupLocation: product.pickupLocation,
               ),
             ),
-            const SizedBox(width: 9),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Dinda Putri',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 13,
+          ),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 19,
+                backgroundColor: _teal,
+                child: Text(
+                  sellerAvatar,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
                     fontWeight: FontWeight.w800,
-                    color: _ink,
                   ),
                 ),
-                Text(
-                  'Seller · replies in a few hours',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 9,
-                    color: _muted,
-                    fontWeight: FontWeight.w500,
-                  ),
+              ),
+              const SizedBox(width: 9),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      sellerName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: _ink,
+                      ),
+                    ),
+                    Text(
+                      'Seller · ${product.pickupLocation}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 9.5,
+                        color: _muted,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
                 ),
-              ],
-            ),
-          ],
+              ),
+            ],
+          ),
         ),
       ),
       body: Column(
@@ -91,12 +149,12 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
             child: ListView.builder(
               controller: _scrollController,
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 20),
-              itemCount: _messages.length + 1,
+              itemCount: messages.length + 1,
               itemBuilder: (context, index) {
                 if (index == 0) return _safetyNotice();
-                final message = _messages[index - 1];
+                final message = messages[index - 1];
                 return Align(
-                  alignment: message.fromBuyer
+                  alignment: message.fromCurrentUser
                       ? Alignment.centerRight
                       : Alignment.centerLeft,
                   child: Container(
@@ -107,9 +165,9 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
                       vertical: 10,
                     ),
                     decoration: BoxDecoration(
-                      color: message.fromBuyer ? _teal : Colors.white,
+                      color: message.fromCurrentUser ? _teal : Colors.white,
                       borderRadius: BorderRadius.circular(16),
-                      border: message.fromBuyer
+                      border: message.fromCurrentUser
                           ? null
                           : Border.all(color: _line),
                     ),
@@ -123,7 +181,9 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
                             style: GoogleFonts.plusJakartaSans(
                               fontSize: 12,
                               height: 1.4,
-                              color: message.fromBuyer ? Colors.white : _ink,
+                              color: message.fromCurrentUser
+                                  ? Colors.white
+                                  : _ink,
                             ),
                           ),
                         ),
@@ -132,7 +192,9 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
                           _formatTime(message.sentAt),
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 9,
-                            color: message.fromBuyer ? Colors.white70 : _muted,
+                            color: message.fromCurrentUser
+                                ? Colors.white70
+                                : _muted,
                           ),
                         ),
                       ],
@@ -148,50 +210,79 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
     );
   }
 
-  Widget _productPreview(ProductDetailsData product) => Container(
-    margin: const EdgeInsets.fromLTRB(16, 5, 16, 0),
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
+  Widget _productPreview(ProductDetailsData product) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 5, 16, 0),
+    child: Material(
       color: Colors.white,
       borderRadius: BorderRadius.circular(14),
-      border: Border.all(color: _line),
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 43,
-          height: 43,
-          decoration: BoxDecoration(
-            color: product.placeholderColor,
-            borderRadius: BorderRadius.circular(11),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => ProductDetailScreen(product: product),
           ),
-          child: Icon(product.icon, color: product.iconColor),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: _line),
+          ),
+          child: Row(
             children: [
-              Text(
-                product.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  color: _ink,
+              ClipRRect(
+                borderRadius: BorderRadius.circular(11),
+                child: product.imageUrl != null && product.imageUrl!.isNotEmpty
+                    ? CachedNetworkImage(
+                        imageUrl: product.imageUrl!,
+                        width: 43,
+                        height: 43,
+                        fit: BoxFit.cover,
+                        errorWidget: (_, __, ___) => _thumbFallback(product),
+                      )
+                    : _thumbFallback(product),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      product.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w800,
+                        color: _ink,
+                      ),
+                    ),
+                    Text(
+                      '${product.price} · ${product.grade}',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 10.5,
+                        color: _muted,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              Text(
-                product.price,
-                style: GoogleFonts.plusJakartaSans(fontSize: 10, color: _muted),
-              ),
+              const Icon(Icons.chevron_right_rounded, color: _muted, size: 20),
             ],
           ),
         ),
-        const Icon(Icons.chevron_right_rounded, color: _muted, size: 20),
-      ],
+      ),
     ),
+  );
+
+  Widget _thumbFallback(ProductDetailsData product) => Container(
+    width: 43,
+    height: 43,
+    decoration: BoxDecoration(
+      color: product.placeholderColor,
+      borderRadius: BorderRadius.circular(11),
+    ),
+    child: Icon(product.icon, color: product.iconColor),
   );
 
   Widget _safetyNotice() => Container(
@@ -260,13 +351,11 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
     ),
   );
 
-  void _sendMessage() {
+  Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
     if (text.isEmpty) return;
-    setState(() {
-      _messages.add(_ChatMessage(text, true, DateTime.now()));
-      _messageController.clear();
-    });
+    _messageController.clear();
+    await ref.read(chatInboxProvider.notifier).sendMessage(widget.product, text);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(
@@ -280,12 +369,4 @@ class _ChatWithSellerScreenState extends State<ChatWithSellerScreen> {
 
   String _formatTime(DateTime time) =>
       '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
-}
-
-class _ChatMessage {
-  const _ChatMessage(this.text, this.fromBuyer, this.sentAt);
-
-  final String text;
-  final bool fromBuyer;
-  final DateTime sentAt;
 }

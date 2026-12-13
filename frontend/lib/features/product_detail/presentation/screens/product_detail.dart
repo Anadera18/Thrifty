@@ -1,13 +1,17 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:latlong2/latlong.dart';
 
-import '../../../chat/presentation/screens/chat_with_seller_screen.dart';
 import '../../../../core/models/product_model.dart';
+import '../../../../core/state/cart_provider.dart';
 import '../../../../shared/config/map_config.dart';
 import '../../../../shared/widgets/osm_map_view.dart';
+import '../../../chat/presentation/screens/chat_with_seller_screen.dart';
+import '../../../checkout/presentation/screens/cart_screen.dart';
+import '../../../profile/presentation/screens/seller_store_screen.dart';
 
 const _bg = Color(0xFFFBF9FF);
 const _surface = Colors.white;
@@ -20,9 +24,12 @@ const _cyan = Color(0xFFCFF5FA);
 
 class ProductDetailsData {
   const ProductDetailsData({
+    this.id = '',
     required this.name,
     required this.brand,
     required this.price,
+    this.rawPrice = 0,
+    this.category = 'T-Shirt',
     required this.distance,
     required this.rating,
     required this.grade,
@@ -30,7 +37,9 @@ class ProductDetailsData {
     required this.iconColor,
     required this.icon,
     this.imageUrl,
+    this.imageUrls = const [],
     this.description,
+    this.sellerId = '',
     this.sellerName = 'Seller',
     this.sellerAvatar = 'S',
     this.size = 'L',
@@ -39,9 +48,12 @@ class ProductDetailsData {
     this.longitude,
   });
 
+  final String id;
   final String name;
   final String brand;
   final String price;
+  final int rawPrice;
+  final String category;
   final String distance;
   final String rating;
   final String grade;
@@ -49,7 +61,9 @@ class ProductDetailsData {
   final Color iconColor;
   final IconData icon;
   final String? imageUrl;
+  final List<String> imageUrls;
   final String? description;
+  final String sellerId;
   final String sellerName;
   final String sellerAvatar;
   final String size;
@@ -57,16 +71,48 @@ class ProductDetailsData {
   final double? latitude;
   final double? longitude;
 
+  int get resolvedPrice => rawPrice > 0
+      ? rawPrice
+      : int.tryParse(price.replaceAll(RegExp(r'[^0-9]'), '')) ?? 0;
+
+  ProductModel toModel() => ProductModel(
+    id: id.isNotEmpty ? id : 'local_${name.hashCode}',
+    name: name,
+    brand: brand,
+    price: resolvedPrice,
+    category: category,
+    grade: grade,
+    description: description ?? '',
+    imageUrls: imageUrls.isNotEmpty
+        ? imageUrls
+        : (imageUrl != null && imageUrl!.isNotEmpty ? [imageUrl!] : const []),
+    distance: distance,
+    rating: rating,
+    sellerId: sellerId,
+    sellerName: sellerName,
+    sellerAvatar: sellerAvatar,
+    pickupLocation: pickupLocation,
+    latitude: latitude,
+    longitude: longitude,
+    size: size,
+    status: 'active',
+  );
+
   factory ProductDetailsData.fromModel(ProductModel model) {
     return ProductDetailsData(
+      id: model.id,
       name: model.name,
       brand: model.brand,
       price: model.formattedPrice,
+      rawPrice: model.price,
+      category: model.category,
       distance: model.distance,
       rating: model.rating,
       grade: model.grade,
       imageUrl: model.imageUrls.isEmpty ? null : model.imageUrls.first,
+      imageUrls: model.imageUrls,
       description: model.description,
+      sellerId: model.sellerId,
       sellerName: model.sellerName,
       sellerAvatar: model.sellerAvatar,
       size: model.size,
@@ -100,7 +146,7 @@ class SavedProductsStore {
   }
 }
 
-class ProductDetailScreen extends StatefulWidget {
+class ProductDetailScreen extends ConsumerStatefulWidget {
   const ProductDetailScreen({
     super.key,
     required this.product,
@@ -111,11 +157,13 @@ class ProductDetailScreen extends StatefulWidget {
   final VoidCallback? onAddToCart;
 
   @override
-  State<ProductDetailScreen> createState() => _ProductDetailScreenState();
+  ConsumerState<ProductDetailScreen> createState() =>
+      _ProductDetailScreenState();
 }
 
-class _ProductDetailScreenState extends State<ProductDetailScreen> {
+class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
   late bool _saved;
+  int _heroPage = 0;
 
   @override
   void initState() {
@@ -126,7 +174,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
-    final hasImage = product.imageUrl != null && product.imageUrl!.isNotEmpty;
+    final galleryUrls = product.imageUrls.isNotEmpty
+        ? product.imageUrls
+        : (product.imageUrl != null && product.imageUrl!.isNotEmpty
+              ? [product.imageUrl!]
+              : const <String>[]);
 
     return Scaffold(
       backgroundColor: _bg,
@@ -153,12 +205,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
               background: Stack(
                 fit: StackFit.expand,
                 children: [
-                  if (hasImage)
-                    CachedNetworkImage(
-                      imageUrl: product.imageUrl!,
-                      fit: BoxFit.cover,
-                      placeholder: (context, url) => _fallbackHero(product),
-                      errorWidget: (context, url, error) => _fallbackHero(product),
+                  if (galleryUrls.isNotEmpty)
+                    PageView.builder(
+                      itemCount: galleryUrls.length,
+                      onPageChanged: (index) =>
+                          setState(() => _heroPage = index),
+                      itemBuilder: (context, index) => CachedNetworkImage(
+                        imageUrl: galleryUrls[index],
+                        fit: BoxFit.cover,
+                        placeholder: (context, url) => _fallbackHero(product),
+                        errorWidget: (context, url, error) =>
+                            _fallbackHero(product),
+                      ),
                     )
                   else
                     _fallbackHero(product),
@@ -172,6 +230,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                       Colors.white,
                     ),
                   ),
+                  if (galleryUrls.length > 1)
+                    Positioned(
+                      right: 18,
+                      bottom: 52,
+                      child: _pill(
+                        Icons.photo_library_outlined,
+                        '${_heroPage + 1} / ${galleryUrls.length}',
+                        Colors.black54,
+                        Colors.white,
+                      ),
+                    ),
                   Positioned(
                     right: 18,
                     bottom: 18,
@@ -359,9 +428,28 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                 child: OutlinedButton.icon(
                   onPressed:
                       widget.onAddToCart ??
-                      () => ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Added to cart.')),
-                      ),
+                      () {
+                        final added = ref
+                            .read(cartProvider.notifier)
+                            .add(product.toModel());
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text(
+                              added
+                                  ? '${product.name} added to your cart.'
+                                  : 'This item is already in your cart.',
+                            ),
+                            action: SnackBarAction(
+                              label: 'Cart',
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const CartScreen(),
+                                ),
+                              ),
+                            ),
+                          ),
+                        );
+                      },
                   icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
                   label: Text(
                     'Add to cart',
@@ -695,49 +783,84 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     ],
   );
 
-  Widget _sellerCard(String sellerName, String sellerAvatar) => Container(
-    padding: const EdgeInsets.all(13),
-    decoration: BoxDecoration(
-      color: _surface,
+  Widget _sellerCard(String sellerName, String sellerAvatar) => Material(
+    color: _surface,
+    borderRadius: BorderRadius.circular(16),
+    child: InkWell(
       borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: _line),
-    ),
-    child: Row(
-      children: [
-        CircleAvatar(
-          radius: 21,
-          backgroundColor: _teal,
-          child: Text(
-            sellerAvatar,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-            ),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => SellerStoreScreen(
+            sellerId: widget.product.sellerId,
+            sellerName: sellerName,
+            sellerAvatar: sellerAvatar,
+            pickupLocation: widget.product.pickupLocation,
           ),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                sellerName,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 13,
+      ),
+      child: Container(
+        padding: const EdgeInsets.all(13),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: _line),
+        ),
+        child: Row(
+          children: [
+            CircleAvatar(
+              radius: 21,
+              backgroundColor: _teal,
+              child: Text(
+                sellerAvatar,
+                style: const TextStyle(
+                  color: Colors.white,
                   fontWeight: FontWeight.w800,
-                  color: _ink,
                 ),
               ),
-              const SizedBox(height: 2),
-              Text(
-                'Trusted local seller • 4.9 rating',
-                style: GoogleFonts.plusJakartaSans(fontSize: 11, color: _muted),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          sellerName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: _ink,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                      const Icon(
+                        Icons.verified_rounded,
+                        color: _green,
+                        size: 16,
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    'View seller wardrobe • ${widget.product.pickupLocation}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      color: _muted,
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: _muted, size: 20),
+          ],
         ),
-        const Icon(Icons.verified_rounded, color: _green, size: 20),
-      ],
+      ),
     ),
   );
 }
