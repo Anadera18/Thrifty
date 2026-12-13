@@ -27,6 +27,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
   int _tab = 0; // 0: Active, 1: History
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(ordersProvider.notifier).refreshFromSupabase();
+    });
+  }
+
+  @override
   Widget build(BuildContext context) {
     final orders = ref.watch(ordersProvider);
     final filtered = orders
@@ -42,6 +50,14 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           onPressed: () => Navigator.pop(context),
           icon: const Icon(Icons.arrow_back_rounded, color: _ink),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Refresh orders',
+            onPressed: () =>
+                ref.read(ordersProvider.notifier).refreshFromSupabase(),
+            icon: const Icon(Icons.refresh_rounded, color: _darkTeal),
+          ),
+        ],
         title: Text(
           'My Orders',
           style: GoogleFonts.plusJakartaSans(

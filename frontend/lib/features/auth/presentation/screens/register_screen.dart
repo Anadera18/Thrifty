@@ -373,7 +373,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ],
             const SizedBox(height: 5),
             Text(
-              'This prototype does not let you change this choice later.',
+              'Account roles are fixed after registration.',
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 10,
                 color: _muted,

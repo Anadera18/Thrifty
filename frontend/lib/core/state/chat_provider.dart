@@ -1,6 +1,8 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../models/product_model.dart';
 import '../../features/product_detail/presentation/screens/product_detail.dart';
 
 class ChatMessageEntry {
@@ -125,6 +127,92 @@ class ChatInboxNotifier extends Notifier<List<ChatThread>> {
       }
     } catch (_) {
       // Optional table not provisioned yet; in-app thread remains active.
+    }
+  }
+
+  Future<void> refreshFromSupabase() async {
+    try {
+      final client = Supabase.instance.client;
+      final user = client.auth.currentUser;
+      if (user == null) return;
+
+      final rows = await client
+          .from('messages')
+          .select()
+          .order('created_at', ascending: true);
+      if (rows.isEmpty) return;
+
+      final prodIds = rows
+          .map((r) => r['product_id']?.toString())
+          .whereType<String>()
+          .where((id) => id.isNotEmpty)
+          .toSet()
+          .toList();
+
+      final productsById = <String, ProductModel>{};
+      if (prodIds.isNotEmpty) {
+        final prodRows = await client
+            .from('products')
+            .select()
+            .inFilter('id', prodIds);
+        for (final row in prodRows) {
+          final model = ProductModel.fromSupabase(Map<String, dynamic>.from(row));
+          productsById[model.id] = model;
+        }
+      }
+
+      final grouped = <String, List<Map<String, dynamic>>>{};
+      for (final row in rows) {
+        final tid = row['thread_id']?.toString() ?? '';
+        if (tid.isEmpty) continue;
+        grouped.putIfAbsent(tid, () => []).add(Map<String, dynamic>.from(row));
+      }
+
+      final synced = <ChatThread>[];
+      for (final entry in grouped.entries) {
+        final list = entry.value;
+        final pid = list.first['product_id']?.toString() ?? '';
+        final prodModel = productsById[pid];
+        final details = prodModel != null
+            ? ProductDetailsData.fromModel(prodModel)
+            : ProductDetailsData(
+                id: pid,
+                name: 'Thrifty Item',
+                brand: 'THRIFTY',
+                price: '-',
+                distance: '',
+                rating: '4.9',
+                grade: 'Grade A',
+                placeholderColor: const Color(0xFFD9E8EA),
+                iconColor: const Color(0xFF4F7880),
+                icon: Icons.checkroom_rounded,
+              );
+        final msgs = list
+            .map(
+              (r) => ChatMessageEntry(
+                text: r['body']?.toString() ?? '',
+                fromCurrentUser: r['sender_id']?.toString() == user.id,
+                sentAt: DateTime.tryParse(r['created_at']?.toString() ?? '') ??
+                    DateTime.now(),
+              ),
+            )
+            .toList();
+        synced.add(
+          ChatThread(
+            threadId: entry.key,
+            product: details,
+            peerName: details.sellerName,
+            peerAvatar: details.sellerAvatar,
+            messages: List.unmodifiable(msgs),
+          ),
+        );
+      }
+
+      final syncedIds = synced.map((t) => t.threadId).toSet();
+      final localOnly = state.where((t) => !syncedIds.contains(t.threadId));
+      state = List.unmodifiable([...synced, ...localOnly]);
+    } catch (_) {
+      // Optional 005_orders_and_chat.sql table not provisioned yet or offline.
     }
   }
 }

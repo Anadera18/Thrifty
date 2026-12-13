@@ -26,6 +26,14 @@ class _ChatInboxScreenState extends ConsumerState<ChatInboxScreen> {
   final _searchController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(chatInboxProvider.notifier).refreshFromSupabase();
+    });
+  }
+
+  @override
   void dispose() {
     _searchController.dispose();
     super.dispose();

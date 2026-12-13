@@ -6,6 +6,7 @@ import 'package:thrifty/core/state/cart_provider.dart';
 import 'package:thrifty/core/state/chat_provider.dart';
 import 'package:thrifty/core/state/notifications_provider.dart';
 import 'package:thrifty/core/state/orders_provider.dart';
+import 'package:thrifty/core/state/settings_provider.dart';
 import 'package:thrifty/core/state/user_location_provider.dart';
 import 'package:thrifty/features/product_detail/presentation/screens/product_detail.dart';
 
@@ -162,6 +163,23 @@ void main() {
       expect(roundTrip.category, original.category);
       expect(roundTrip.imageUrls, original.imageUrls);
       expect(details.icon, Icons.checkroom_rounded);
+    });
+  });
+
+  group('AppSettingsProvider', () {
+    test('updates notification toggles and pickup preference', () {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      expect(container.read(appSettingsProvider).pickupPreference, 'Meet in public');
+      container.read(appSettingsProvider.notifier).setPushNotifications(false);
+      container.read(appSettingsProvider.notifier).setPriceAlerts(true);
+      container.read(appSettingsProvider.notifier).setPickupPreference('Flexible');
+
+      final state = container.read(appSettingsProvider);
+      expect(state.pushNotifications, isFalse);
+      expect(state.priceAlerts, isTrue);
+      expect(state.pickupPreference, 'Flexible');
     });
   });
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/state/settings_provider.dart';
 import 'privacy_security_screen.dart';
 
 const _bg = Color(0xFFFBF9FF);
@@ -11,21 +13,19 @@ const _teal = Color(0xFF0E3436);
 const _line = Color(0xFFE5E3EF);
 const _cyan = Color(0xFFCFF5FA);
 
-class SettingsScreen extends StatefulWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  State<SettingsScreen> createState() => _SettingsScreenState();
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
-  bool _pushNotifications = true;
-  bool _nearbyDrops = true;
-  bool _priceAlerts = false;
-  String _pickupPreference = 'Meet in public';
-
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   @override
   Widget build(BuildContext context) {
+    final settings = ref.watch(appSettingsProvider);
+    final settingsNotifier = ref.read(appSettingsProvider.notifier);
+
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
@@ -49,24 +49,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
               icon: Icons.notifications_active_outlined,
               title: 'Push notifications',
               subtitle: 'Get updates about your account and orders',
-              value: _pushNotifications,
-              onChanged: (value) => setState(() => _pushNotifications = value),
+              value: settings.pushNotifications,
+              onChanged: settingsNotifier.setPushNotifications,
             ),
             _divider(),
             _switchTile(
               icon: Icons.location_on_outlined,
               title: 'Nearby drops',
               subtitle: 'Be the first to know about local finds',
-              value: _nearbyDrops,
-              onChanged: (value) => setState(() => _nearbyDrops = value),
+              value: settings.nearbyDrops,
+              onChanged: settingsNotifier.setNearbyDrops,
             ),
             _divider(),
             _switchTile(
               icon: Icons.sell_outlined,
               title: 'Price alerts',
               subtitle: 'Know when saved items change price',
-              value: _priceAlerts,
-              onChanged: (value) => setState(() => _priceAlerts = value),
+              value: settings.priceAlerts,
+              onChanged: settingsNotifier.setPriceAlerts,
             ),
           ]),
           const SizedBox(height: 18),
@@ -76,7 +76,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _tapTile(
               icon: Icons.handshake_outlined,
               title: 'Pickup preference',
-              subtitle: _pickupPreference,
+              subtitle: settings.pickupPreference,
               onTap: _choosePickup,
             ),
             _divider(),
@@ -233,6 +233,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   );
 
   Future<void> _choosePickup() async {
+    final currentPreference = ref.read(appSettingsProvider).pickupPreference;
     final selected = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: _bg,
@@ -267,10 +268,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 ListTile(
                   contentPadding: EdgeInsets.zero,
                   leading: Icon(
-                    option == _pickupPreference
+                    option == currentPreference
                         ? Icons.radio_button_checked_rounded
                         : Icons.radio_button_unchecked_rounded,
-                    color: option == _pickupPreference ? _teal : _muted,
+                    color: option == currentPreference ? _teal : _muted,
                   ),
                   title: Text(
                     option,
@@ -283,7 +284,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ),
       ),
     );
-    if (selected != null) setState(() => _pickupPreference = selected);
+    if (selected != null) {
+      ref.read(appSettingsProvider.notifier).setPickupPreference(selected);
+    }
   }
 
   void _showMessage(String message) =>

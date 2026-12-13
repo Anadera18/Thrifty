@@ -130,6 +130,72 @@ class OrdersNotifier extends Notifier<List<OrderRecord>> {
     } catch (_) {}
   }
 
+  Future<void> refreshFromSupabase() async {
+    try {
+      final client = Supabase.instance.client;
+      final user = client.auth.currentUser;
+      if (user == null) return;
+
+      final rows = await client
+          .from('orders')
+          .select()
+          .order('created_at', ascending: false);
+
+      final allIds = <String>{};
+      for (final row in rows) {
+        final ids = row['product_ids'];
+        if (ids is List) {
+          for (final id in ids) {
+            if (id != null && id.toString().isNotEmpty) {
+              allIds.add(id.toString());
+            }
+          }
+        }
+      }
+
+      final productsById = <String, ProductModel>{};
+      if (allIds.isNotEmpty) {
+        final prodRows = await client
+            .from('products')
+            .select()
+            .inFilter('id', allIds.toList());
+        for (final row in prodRows) {
+          final model = ProductModel.fromSupabase(Map<String, dynamic>.from(row));
+          productsById[model.id] = model;
+        }
+      }
+
+      final remoteOrders = rows.map((row) {
+        final idsRaw = row['product_ids'];
+        final items = <ProductModel>[];
+        if (idsRaw is List) {
+          for (final id in idsRaw) {
+            final matched = productsById[id?.toString() ?? ''];
+            if (matched != null) items.add(matched);
+          }
+        }
+        return OrderRecord(
+          id: row['order_code']?.toString() ?? row['id']?.toString() ?? '',
+          items: List.unmodifiable(items),
+          subtotal: (row['subtotal'] as num?)?.toInt() ?? 0,
+          paymentMethod: row['payment_method']?.toString() ?? 'QRIS',
+          buyerName: row['buyer_name']?.toString() ?? 'Buyer',
+          pickupLocation: row['pickup_location']?.toString() ?? '',
+          pickupNotes: row['pickup_notes']?.toString() ?? '',
+          status: OrderStatus.fromString(row['status']?.toString()),
+          createdAt: DateTime.tryParse(row['created_at']?.toString() ?? '') ??
+              DateTime.now(),
+        );
+      }).toList();
+
+      final remoteCodes = remoteOrders.map((e) => e.id).toSet();
+      final localOnly = state.where((e) => !remoteCodes.contains(e.id));
+      state = List.unmodifiable([...remoteOrders, ...localOnly]);
+    } catch (_) {
+      // Optional 005_orders_and_chat.sql table not provisioned yet or offline.
+    }
+  }
+
   static String _generateOrderCode() {
     final rng = Random();
     final numPart = (100000 + rng.nextInt(900000)).toString();

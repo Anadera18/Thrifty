@@ -69,22 +69,24 @@ class AiGradingService {
   AiGradingService._();
   static final AiGradingService instance = AiGradingService._();
 
-  /// Returns the base URL for the ML service or backend proxy.
-  /// On Android emulator, localhost is 10.0.2.2.
-  /// On Web/Desktop, it's localhost.
-  String get mlServiceUrl {
-    if (kIsWeb) {
-      return 'http://localhost:8000';
-    }
+  static const String _configuredAiUrl = String.fromEnvironment('AI_SERVICE_URL');
+
+  String _hostBase(int port) {
+    if (kIsWeb) return 'http://localhost:$port';
     try {
-      if (Platform.isAndroid) {
-        return 'http://10.0.2.2:8000';
-      }
+      if (Platform.isAndroid) return 'http://10.0.2.2:$port';
     } catch (_) {}
-    return 'http://localhost:8000';
+    return 'http://localhost:$port';
   }
 
-  /// Analyze image using Python ML microservice with on-device intelligent fallback.
+  /// Returns the primary ML service URL (or configured `--dart-define=AI_SERVICE_URL`).
+  String get mlServiceUrl =>
+      _configuredAiUrl.isNotEmpty ? _configuredAiUrl : _hostBase(8000);
+
+  /// Returns the Express REST backend proxy URL (`http://localhost:5000` / `10.0.2.2:5000`).
+  String get backendServiceUrl => _hostBase(5000);
+
+  /// Analyze image using Python ML microservice -> Express BE proxy -> on-device fallback.
   Future<AiGradingResult> analyzeClothing({
     required Uint8List imageBytes,
     String? categoryHint,
@@ -104,27 +106,52 @@ class AiGradingService {
       throw ArgumentError('At least one image is required for AI grading.');
     }
 
-    // 1. Try remote/local Python microservice (/predict-multi when 2+ images, else /predict)
+    final useMulti = images.length > 1;
+
+    // 1. Try Python ML microservice directly (or custom AI_SERVICE_URL)
+    final mlUri = Uri.parse('$mlServiceUrl/${useMulti ? 'predict-multi' : 'predict'}');
+    final directResult = await _postMultipart(
+      uri: mlUri,
+      fieldName: useMulti ? 'files' : 'file',
+      images: images,
+      categoryHint: categoryHint,
+    );
+    if (directResult != null) return directResult;
+
+    // 2. Try Express Backend proxy (/api/v1/ai/grade-and-classify[-multi])
+    final beUri = Uri.parse(
+      '$backendServiceUrl/api/v1/ai/${useMulti ? 'grade-and-classify-multi' : 'grade-and-classify'}',
+    );
+    final backendResult = await _postMultipart(
+      uri: beUri,
+      fieldName: useMulti ? 'images' : 'image',
+      images: images,
+      categoryHint: categoryHint,
+    );
+    if (backendResult != null) return backendResult;
+
+    // 3. Fallback to client-side heuristic inspection engine
+    await Future.delayed(const Duration(milliseconds: 900));
+    return _onDeviceInference(images.first, categoryHint);
+  }
+
+  Future<AiGradingResult?> _postMultipart({
+    required Uri uri,
+    required String fieldName,
+    required List<Uint8List> images,
+    String? categoryHint,
+  }) async {
     try {
-      final useMulti = images.length > 1;
-      final uri = Uri.parse('$mlServiceUrl/${useMulti ? 'predict-multi' : 'predict'}');
       final request = http.MultipartRequest('POST', uri);
-      if (useMulti) {
-        for (int i = 0; i < images.length && i < 6; i++) {
-          request.files.add(
-            http.MultipartFile.fromBytes(
-              'files',
-              images[i],
-              filename: 'scan_$i.jpg',
-            ),
-          );
-        }
-      } else {
+      final subset = fieldName == 'file' || fieldName == 'image'
+          ? [images.first]
+          : images.take(6).toList();
+      for (int i = 0; i < subset.length; i++) {
         request.files.add(
           http.MultipartFile.fromBytes(
-            'file',
-            images.first,
-            filename: 'scan.jpg',
+            fieldName,
+            subset[i],
+            filename: 'scan_$i.jpg',
           ),
         );
       }
@@ -132,19 +159,18 @@ class AiGradingService {
         request.fields['category_hint'] = categoryHint;
       }
 
-      final streamedResponse = await request.send().timeout(const Duration(seconds: 6));
+      final streamedResponse =
+          await request.send().timeout(const Duration(seconds: 6));
       if (streamedResponse.statusCode == 200) {
         final bodyStr = await streamedResponse.stream.bytesToString();
         final jsonMap = jsonDecode(bodyStr) as Map<String, dynamic>;
-        return AiGradingResult.fromJson(jsonMap, isLive: true);
+        final isLive = jsonMap['source'] != 'backend-heuristic-engine';
+        return AiGradingResult.fromJson(jsonMap, isLive: isLive);
       }
     } catch (e) {
-      debugPrint('[AiGradingService] ML service connection note: $e (Falling back to on-device engine)');
+      debugPrint('[AiGradingService] Endpoint $uri unavailable: $e');
     }
-
-    // 2. Fallback to client-side heuristic inspection engine
-    await Future.delayed(const Duration(milliseconds: 900)); // Simulate realistic scanning
-    return _onDeviceInference(images.first, categoryHint);
+    return null;
   }
 
   /// On-device pixel and heuristic analysis for fast, reliable offline inference.
