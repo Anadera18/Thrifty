@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+import '../providers/auth_state_providers.dart';
 
 const _resetBg = Color(0xFFFBF9FF);
 const _resetInk = Color(0xFF111827);
@@ -7,16 +10,20 @@ const _resetMuted = Color(0xFF5B6270);
 const _resetGreen = Color(0xFF14532D);
 const _resetLine = Color(0xFFE5E3EF);
 
-class PasswordResetScreen extends StatefulWidget {
+class PasswordResetScreen extends ConsumerStatefulWidget {
   const PasswordResetScreen({super.key});
 
   @override
-  State<PasswordResetScreen> createState() => _PasswordResetScreenState();
+  ConsumerState<PasswordResetScreen> createState() =>
+      _PasswordResetScreenState();
 }
 
-class _PasswordResetScreenState extends State<PasswordResetScreen> {
+class _PasswordResetScreenState extends ConsumerState<PasswordResetScreen> {
   final _emailController = TextEditingController();
+  bool _loading = false;
   bool _submitted = false;
+  String? _statusMessage;
+  bool _hasError = false;
 
   @override
   void dispose() {
@@ -24,9 +31,41 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
     super.dispose();
   }
 
-  void _handleSubmit() {
+  Future<void> _handleSubmit() async {
     FocusScope.of(context).unfocus();
-    setState(() => _submitted = true);
+    final email = _emailController.text.trim();
+    if (!email.contains('@') || !email.contains('.')) {
+      setState(() {
+        _submitted = true;
+        _hasError = true;
+        _statusMessage = 'Please enter a valid account email address.';
+      });
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _hasError = false;
+      _statusMessage = null;
+    });
+    try {
+      await ref.read(supabaseAuthServiceProvider).sendPasswordReset(email);
+      if (!mounted) return;
+      setState(() {
+        _submitted = true;
+        _hasError = false;
+        _statusMessage =
+            'Password reset instructions were sent to $email. Check your inbox and spam folder.';
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _submitted = true;
+        _hasError = true;
+        _statusMessage = 'Could not send reset email: $error';
+      });
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
   }
 
   @override
@@ -75,7 +114,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Enter your account email to continue. Password recovery is not connected in this prototype.',
+                      'Enter your account email address and we will send you a password reset link.',
                       style: GoogleFonts.plusJakartaSans(
                         color: _resetMuted,
                         fontSize: 13,
@@ -111,7 +150,7 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                       width: double.infinity,
                       height: 48,
                       child: ElevatedButton(
-                        onPressed: _handleSubmit,
+                        onPressed: _loading ? null : _handleSubmit,
                         style: ElevatedButton.styleFrom(
                           backgroundColor: _resetGreen,
                           foregroundColor: Colors.white,
@@ -119,26 +158,41 @@ class _PasswordResetScreenState extends State<PasswordResetScreen> {
                             borderRadius: BorderRadius.circular(14),
                           ),
                         ),
-                        child: Text(
-                          'Continue',
-                          style: GoogleFonts.plusJakartaSans(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
+                        child: _loading
+                            ? const SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: Colors.white,
+                                ),
+                              )
+                            : Text(
+                                'Send reset link',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
                       ),
                     ),
-                    if (_submitted) ...[
+                    if (_submitted && _statusMessage != null) ...[
                       const SizedBox(height: 16),
                       Container(
                         width: double.infinity,
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          color: const Color(0xFFFFF7E6),
+                          color: _hasError
+                              ? const Color(0xFFFEF2F2)
+                              : const Color(0xFFECFDF5),
                           borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: const Color(0xFFF2D18A)),
+                          border: Border.all(
+                            color: _hasError
+                                ? const Color(0xFFFCA5A5)
+                                : const Color(0xFF86EFAC),
+                          ),
                         ),
                         child: Text(
-                          'Password reset is not available in this prototype. No email was sent.',
+                          _statusMessage!,
                           style: GoogleFonts.plusJakartaSans(
                             color: _resetInk,
                             fontSize: 12,

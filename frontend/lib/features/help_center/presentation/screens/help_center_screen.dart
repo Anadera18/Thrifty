@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'support_contact_screen.dart';
+
 const _bg = Color(0xFFFBF9FF);
 const _surface = Colors.white;
 const _ink = Color(0xFF111827);
@@ -329,8 +331,8 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
           ),
         ),
         TextButton(
-          onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Support chat is coming soon.')),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => const SupportContactScreen()),
           ),
           child: Text(
             'Contact',

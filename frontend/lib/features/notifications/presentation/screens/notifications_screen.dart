@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+import '../../../../core/state/notifications_provider.dart';
 
 const _bg = Color(0xFFFBF9FF);
 const _surface = Colors.white;
@@ -9,57 +12,25 @@ const _teal = Color(0xFF0E3436);
 const _line = Color(0xFFE5E3EF);
 const _cyan = Color(0xFFCFF5FA);
 
-class NotificationsScreen extends StatefulWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  State<NotificationsScreen> createState() => _NotificationsScreenState();
+  ConsumerState<NotificationsScreen> createState() =>
+      _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> {
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
   String _filter = 'All';
-  final _items = <_Notice>[
-    _Notice(
-      Icons.local_offer_outlined,
-      'A new drop near you',
-      'Vintage finds were just listed within 2 km of Bandung Central.',
-      '12 min ago',
-      true,
-      _teal,
-    ),
-    _Notice(
-      Icons.verified_outlined,
-      'Your listing is live',
-      'Washed Denim Jacket is now visible to nearby shoppers.',
-      'Yesterday',
-      true,
-      const Color(0xFF14532D),
-    ),
-    _Notice(
-      Icons.favorite_border_rounded,
-      'Someone saved your item',
-      'Your Heavyweight Boxy Tee is on a new wishlist.',
-      'Yesterday',
-      false,
-      const Color(0xFFB45309),
-    ),
-    _Notice(
-      Icons.security_outlined,
-      'A quick safety reminder',
-      'Keep conversations and payments on Thrifty for a safer exchange.',
-      'Oct 12',
-      false,
-      const Color(0xFF5B6270),
-    ),
-  ];
-
-  List<_Notice> get _visible => _filter == 'Unread'
-      ? _items.where((item) => !item.read).toList()
-      : _items;
 
   @override
   Widget build(BuildContext context) {
-    final unread = _items.where((item) => !item.read).length;
+    final allItems = ref.watch(notificationsProvider);
+    final visible = _filter == 'Unread'
+        ? allItems.where((item) => !item.read).toList()
+        : allItems;
+    final unread = allItems.where((item) => !item.read).length;
+
     return Scaffold(
       backgroundColor: _bg,
       appBar: AppBar(
@@ -73,7 +44,8 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
         actions: [
           if (unread > 0)
             TextButton(
-              onPressed: _markAllRead,
+              onPressed: () =>
+                  ref.read(notificationsProvider.notifier).markAllRead(),
               child: Text(
                 'Mark all read',
                 style: GoogleFonts.plusJakartaSans(
@@ -94,7 +66,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                 Expanded(
                   child: _summaryCard(
                     'ALL UPDATES',
-                    '${_items.length}',
+                    '${allItems.length}',
                     Icons.notifications_none_rounded,
                   ),
                 ),
@@ -119,14 +91,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           ),
           const SizedBox(height: 12),
           Expanded(
-            child: _visible.isEmpty
+            child: visible.isEmpty
                 ? _emptyState()
                 : ListView.separated(
                     padding: const EdgeInsets.fromLTRB(18, 2, 18, 24),
-                    itemCount: _visible.length,
+                    itemCount: visible.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 9),
                     itemBuilder: (context, index) =>
-                        _noticeCard(_visible[index]),
+                        _noticeCard(visible[index]),
                   ),
           ),
         ],
@@ -194,11 +166,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     );
   }
 
-  Widget _noticeCard(_Notice item) => Material(
+  Widget _noticeCard(AppNotification item) => Material(
     color: item.read ? _surface : const Color(0xFFF1FAFB),
     borderRadius: BorderRadius.circular(16),
     child: InkWell(
-      onTap: () => setState(() => item.read = true),
+      onTap: () => ref.read(notificationsProvider.notifier).markRead(item.id),
       borderRadius: BorderRadius.circular(16),
       child: Container(
         padding: const EdgeInsets.all(13),
@@ -257,7 +229,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
                   ),
                   const SizedBox(height: 7),
                   Text(
-                    item.time,
+                    _relativeTime(item.createdAt),
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
@@ -301,28 +273,13 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
     ),
   );
 
-  void _markAllRead() => setState(() {
-    for (final item in _items) {
-      item.read = true;
-    }
-  });
-}
-
-class _Notice {
-  _Notice(
-    this.icon,
-    this.title,
-    this.message,
-    this.time,
-    this.read,
-    this.color,
-  );
-  final IconData icon;
-  final String title;
-  final String message;
-  final String time;
-  bool read;
-  final Color color;
+  String _relativeTime(DateTime createdAt) {
+    final diff = DateTime.now().difference(createdAt);
+    if (diff.inMinutes < 1) return 'Just now';
+    if (diff.inMinutes < 60) return '${diff.inMinutes} min ago';
+    if (diff.inHours < 24) return '${diff.inHours} hr ago';
+    return '${createdAt.day}/${createdAt.month}/${createdAt.year}';
+  }
 }
 
 TextStyle _titleStyle(double size) => GoogleFonts.plusJakartaSans(

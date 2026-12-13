@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import 'privacy_security_screen.dart';
+
 const _bg = Color(0xFFFBF9FF);
 const _surface = Colors.white;
 const _ink = Color(0xFF111827);
@@ -81,8 +83,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
             _tapTile(
               icon: Icons.lock_outline_rounded,
               title: 'Privacy & security',
-              subtitle: 'Manage your account protection',
-              onTap: () => _showMessage('Your account is protected.'),
+              subtitle: 'Password, session & privacy status',
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const PrivacySecurityScreen(),
+                ),
+              ),
             ),
           ]),
           const SizedBox(height: 18),
