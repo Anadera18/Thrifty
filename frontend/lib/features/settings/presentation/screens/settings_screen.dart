@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/services/browser_notification_service.dart';
+import '../../../../core/state/notifications_provider.dart';
 import '../../../../core/state/settings_provider.dart';
 import 'privacy_security_screen.dart';
 
@@ -50,7 +52,22 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               title: 'Push notifications',
               subtitle: 'Get updates about your account and orders',
               value: settings.pushNotifications,
-              onChanged: settingsNotifier.setPushNotifications,
+              onChanged: (value) async {
+                settingsNotifier.setPushNotifications(value);
+                if (value) {
+                  if (BrowserNotificationService.instance.isSupported) {
+                    await BrowserNotificationService.instance
+                        .requestPermission();
+                  }
+                  if (!mounted) return;
+                  ref.read(notificationsProvider.notifier).add(
+                    title: 'Notifications enabled',
+                    message:
+                        'You will receive live popup alerts for orders and listings.',
+                    category: AppNotificationCategory.safety,
+                  );
+                }
+              },
             ),
             _divider(),
             _switchTile(

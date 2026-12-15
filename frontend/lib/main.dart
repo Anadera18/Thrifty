@@ -16,6 +16,7 @@ import 'features/profile/presentation/screens/profile_screen.dart';
 import 'features/search/presentation/screens/search.dart';
 import 'features/settings/presentation/screens/settings_screen.dart';
 import 'features/add_product/presentation/screens/add_product_screen.dart';
+import 'shared/widgets/app_notification_banner.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -80,17 +81,29 @@ Future<void> _checkSupabaseConnection() async {
   }
 }
 
-class ThriftyApp extends StatelessWidget {
+class ThriftyApp extends StatefulWidget {
   const ThriftyApp({super.key});
+
+  @override
+  State<ThriftyApp> createState() => _ThriftyAppState();
+}
+
+class _ThriftyAppState extends State<ThriftyApp> {
+  final _navigatorKey = GlobalKey<NavigatorState>();
 
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: _navigatorKey,
       title: 'Thrifty',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         useMaterial3: true,
         colorSchemeSeed: const Color(0xFF14532D),
+      ),
+      builder: (context, child) => AppNotificationBannerHost(
+        navigatorKey: _navigatorKey,
+        child: child ?? const SizedBox.shrink(),
       ),
 
       // Halaman pertama aplikasi

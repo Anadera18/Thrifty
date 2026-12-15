@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:latlong2/latlong.dart';
@@ -8,6 +9,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../ai_grading/presentation/screens/ai_grading_result_screen.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../../core/services/supabase_product_service.dart';
+import '../../../../core/state/notifications_provider.dart';
 import '../../../../shared/widgets/osm_location_picker_sheet.dart';
 
 const Color _green = Color(0xFF14532D);
@@ -17,14 +19,14 @@ const Color _line = Color(0xFFE5E3EF);
 const Color _ink = Color(0xFF111827);
 const Color _muted = Color(0xFF5B6270);
 
-class AddProductScreen extends StatefulWidget {
+class AddProductScreen extends ConsumerStatefulWidget {
   const AddProductScreen({super.key});
 
   @override
-  State<AddProductScreen> createState() => _AddProductScreenState();
+  ConsumerState<AddProductScreen> createState() => _AddProductScreenState();
 }
 
-class _AddProductScreenState extends State<AddProductScreen> {
+class _AddProductScreenState extends ConsumerState<AddProductScreen> {
   final ImagePicker _picker = ImagePicker();
   final SupabaseProductService _productService = SupabaseProductService();
 
@@ -299,6 +301,13 @@ class _AddProductScreenState extends State<AddProductScreen> {
       );
 
       if (!mounted) return;
+
+      ref.read(notificationsProvider.notifier).add(
+        title: 'Listing published!',
+        message:
+            '${_titleController.text.trim()} ($_grade) is now live for nearby buyers.',
+        category: AppNotificationCategory.listing,
+      );
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

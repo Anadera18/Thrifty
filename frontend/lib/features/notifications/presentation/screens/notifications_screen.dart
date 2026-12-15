@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/services/browser_notification_service.dart';
 import '../../../../core/state/notifications_provider.dart';
 
 const _bg = Color(0xFFFBF9FF);
@@ -42,6 +43,25 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         ),
         title: Text('Notifications', style: _titleStyle(21)),
         actions: [
+          IconButton(
+            tooltip: 'Test popup notification',
+            onPressed: () async {
+              if (BrowserNotificationService.instance.isSupported) {
+                await BrowserNotificationService.instance.requestPermission();
+              }
+              if (!context.mounted) return;
+              ref.read(notificationsProvider.notifier).add(
+                title: 'Thrifty Live Alert',
+                message: 'Notifications are active and working on your device.',
+                category: AppNotificationCategory.listing,
+              );
+            },
+            icon: const Icon(
+              Icons.notifications_active_outlined,
+              color: _teal,
+              size: 21,
+            ),
+          ),
           if (unread > 0)
             TextButton(
               onPressed: () =>
@@ -59,6 +79,70 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
       ),
       body: Column(
         children: [
+          if (BrowserNotificationService.instance.isSupported &&
+              BrowserNotificationService.instance.permission != 'granted')
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 6, 18, 4),
+              child: Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 10,
+                ),
+                decoration: BoxDecoration(
+                  color: _cyan.withValues(alpha: .55),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: _teal.withValues(alpha: .2)),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(
+                      Icons.notifications_active_rounded,
+                      color: _teal,
+                      size: 19,
+                    ),
+                    const SizedBox(width: 9),
+                    Expanded(
+                      child: Text(
+                        BrowserNotificationService.instance.permission == 'denied'
+                            ? 'Chrome popups blocked in browser site settings; in-app banners remain active.'
+                            : 'Allow Chrome browser popups so Thrifty alerts appear directly.',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: _teal,
+                        ),
+                      ),
+                    ),
+                    if (BrowserNotificationService.instance.permission != 'denied')
+                      TextButton(
+                        onPressed: () async {
+                          final granted = await BrowserNotificationService
+                              .instance
+                              .requestPermission();
+                          if (!context.mounted) return;
+                          setState(() {});
+                          if (granted) {
+                            ref.read(notificationsProvider.notifier).add(
+                              title: 'Chrome alerts enabled',
+                              message:
+                                  'You will now see Thrifty popup notifications in Chrome.',
+                              category: AppNotificationCategory.safety,
+                            );
+                          }
+                        },
+                        child: Text(
+                          'Enable',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                            color: _teal,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 14),
             child: Row(

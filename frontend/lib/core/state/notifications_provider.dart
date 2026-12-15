@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../services/browser_notification_service.dart';
+import 'settings_provider.dart';
+
 enum AppNotificationCategory { order, listing, chat, safety }
 
 class AppNotification {
@@ -56,6 +59,24 @@ class AppNotification {
   );
 }
 
+class ActiveBannerNotificationNotifier extends Notifier<AppNotification?> {
+  @override
+  AppNotification? build() => null;
+
+  void show(AppNotification notification) {
+    state = notification;
+  }
+
+  void dismiss() {
+    state = null;
+  }
+}
+
+final activeBannerNotificationProvider =
+    NotifierProvider<ActiveBannerNotificationNotifier, AppNotification?>(
+  ActiveBannerNotificationNotifier.new,
+);
+
 class NotificationsNotifier extends Notifier<List<AppNotification>> {
   @override
   List<AppNotification> build() => [
@@ -82,6 +103,7 @@ class NotificationsNotifier extends Notifier<List<AppNotification>> {
     required String title,
     required String message,
     required AppNotificationCategory category,
+    bool showPopup = true,
   }) {
     final item = AppNotification(
       id: 'n_${DateTime.now().microsecondsSinceEpoch}',
@@ -92,6 +114,12 @@ class NotificationsNotifier extends Notifier<List<AppNotification>> {
       read: false,
     );
     state = List.unmodifiable([item, ...state]);
+
+    final alertsEnabled = ref.read(appSettingsProvider).pushNotifications;
+    if (showPopup && alertsEnabled) {
+      ref.read(activeBannerNotificationProvider.notifier).show(item);
+      BrowserNotificationService.instance.show(title: title, body: message);
+    }
   }
 
   void markRead(String id) {
