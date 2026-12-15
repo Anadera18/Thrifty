@@ -78,4 +78,34 @@ describe('Thrifty Express Backend API', () => {
     assert.equal(data.success, true);
     assert.equal(data.views_analyzed, 2);
   });
+
+  test('POST /api/v1/ai/grade-and-classify handles multipart file upload cleanly', async () => {
+    const form = new FormData();
+    form.append('image', new Blob(['fake-jpeg-data'], { type: 'image/jpeg' }), 'shirt.jpg');
+    form.append('category_hint', 'Shirt');
+
+    const res = await fetch(`${baseUrl}/api/v1/ai/grade-and-classify`, {
+      method: 'POST',
+      body: form
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.success, true);
+    assert.ok(typeof data.grade === 'string');
+  });
+
+  test('POST /api/v1/ai/grade-and-classify-multi handles multipart files array cleanly', async () => {
+    const form = new FormData();
+    form.append('images', new Blob(['front-jpeg'], { type: 'image/jpeg' }), 'front.jpg');
+    form.append('images', new Blob(['back-jpeg'], { type: 'image/jpeg' }), 'back.jpg');
+
+    const res = await fetch(`${baseUrl}/api/v1/ai/grade-and-classify-multi`, {
+      method: 'POST',
+      body: form
+    });
+    assert.equal(res.status, 200);
+    const data = await res.json();
+    assert.equal(data.success, true);
+    assert.equal(data.views_analyzed, 2);
+  });
 });

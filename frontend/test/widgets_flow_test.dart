@@ -1,0 +1,409 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:thrifty/core/models/product_model.dart';
+import 'package:thrifty/core/services/ai_grading_service.dart';
+import 'package:thrifty/core/state/cart_provider.dart';
+import 'package:thrifty/core/state/chat_provider.dart';
+import 'package:thrifty/core/state/notifications_provider.dart';
+import 'package:thrifty/core/state/orders_provider.dart';
+import 'package:thrifty/core/state/settings_provider.dart';
+import 'package:thrifty/features/auth/presentation/screens/password_reset_screen.dart';
+import 'package:thrifty/features/chat/presentation/screens/chat_inbox_screen.dart';
+import 'package:thrifty/features/chat/presentation/screens/chat_with_seller_screen.dart';
+import 'package:thrifty/features/checkout/presentation/screens/cart_screen.dart';
+import 'package:thrifty/features/checkout/presentation/screens/checkout_screen.dart';
+import 'package:thrifty/features/help_center/presentation/screens/help_center_screen.dart';
+import 'package:thrifty/features/help_center/presentation/screens/support_contact_screen.dart';
+import 'package:thrifty/features/home/presentation/screens/filter_screen.dart';
+import 'package:thrifty/features/notifications/presentation/screens/notifications_screen.dart';
+import 'package:thrifty/features/orders/presentation/screens/orders_screen.dart';
+import 'package:thrifty/features/product_detail/presentation/screens/product_detail.dart';
+import 'package:thrifty/features/profile/presentation/screens/edit_profile_screen.dart';
+import 'package:thrifty/features/profile/presentation/screens/profile_screen.dart';
+import 'package:thrifty/features/profile/presentation/screens/seller_store_screen.dart';
+import 'package:thrifty/features/saved_items/presentation/screens/saved_items_screen.dart';
+import 'package:thrifty/features/settings/presentation/screens/privacy_security_screen.dart';
+import 'package:thrifty/features/settings/presentation/screens/settings_screen.dart';
+
+ProductModel _product({
+  String id = 'item-1',
+  String name = 'Vintage Denim Jacket',
+  String category = 'Jacket',
+  int price = 120000,
+  String grade = 'Grade A',
+}) {
+  return ProductModel(
+    id: id,
+    name: name,
+    brand: 'Levi\'s',
+    price: price,
+    category: category,
+    grade: grade,
+    description: 'Clean vintage jacket',
+    imageUrls: const [],
+    distance: '2.0 km away',
+    rating: '4.9',
+    sellerId: 'seller-1',
+    sellerName: 'Arga Thrift',
+    sellerAvatar: 'AT',
+    pickupLocation: 'Lowokwaru, Malang',
+    size: 'L',
+    status: 'active',
+  );
+}
+
+void _setPhoneViewport(WidgetTester tester) {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
+}
+
+void main() {
+  group('Models & AiGradingService parsing', () {
+    test('ProductModel.fromSupabase handles missing optional fields safely', () {
+      final model = ProductModel.fromSupabase({
+        'id': 'p-10',
+        'name': 'Oxford Shirt',
+        'brand': 'Uniqlo',
+        'price': 75000,
+        'category': 'Shirt',
+        'final_grade': 'B',
+        'image_urls': null,
+      });
+
+      expect(model.id, 'p-10');
+      expect(model.grade, 'Grade B');
+      expect(model.imageUrls, isEmpty);
+      expect(model.latitude, isNull);
+      expect(model.formattedPrice, 'Rp 75.000');
+    });
+
+    test('AiGradingResult.fromJson parses payload and fallback flags', () {
+      final result = AiGradingResult.fromJson({
+        'category': 'Jacket',
+        'category_confidence': 0.91,
+        'all_categories': {'Jacket': 0.91, 'Shirt': 0.09},
+        'grade': 'Grade B',
+        'grade_title': 'Grade B · Very Good',
+        'grade_subtitle': 'Sangat Bagus',
+        'grade_confidence': 0.82,
+        'all_grades': {'Grade B': 0.82},
+        'quality_score': 85,
+        'breakdown': {
+          'fabric_integrity': 86,
+          'color_vibrancy': 82,
+          'seam_condition': 88,
+        },
+      }, isLive: false);
+
+      expect(result.category, 'Jacket');
+      expect(result.grade, 'Grade B');
+      expect(result.qualityScore, 85);
+      expect(result.isLiveModel, isFalse);
+    });
+  });
+
+  group('Mobile Screen Widget Tests (390x844)', () {
+    testWidgets('CartScreen displays items, removes item, and updates total', (
+      tester,
+    ) async {
+      _setPhoneViewport(tester);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      container.read(cartProvider.notifier).add(_product(id: 'c1', price: 85000));
+      container.read(cartProvider.notifier).add(_product(id: 'c2', name: 'Boxy Tee', price: 40000));
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: CartScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Your Cart (2)'), findsOneWidget);
+      expect(find.text('Vintage Denim Jacket'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('Remove from cart').first);
+      await tester.pumpAndSettle();
+
+      expect(find.text('Your Cart (1)'), findsOneWidget);
+      expect(container.read(cartTotalProvider), 40000);
+    });
+
+    testWidgets('FilterScreen shows dynamic matching count and returns FilterResult', (
+      tester,
+    ) async {
+      _setPhoneViewport(tester);
+      FilterResult? returned;
+      final products = [
+        _product(id: 'f1', category: 'Jacket', price: 120000, grade: 'Grade A'),
+        _product(id: 'f2', category: 'T-Shirt', price: 45000, grade: 'Grade B'),
+      ];
+
+      await tester.pumpWidget(
+        ProviderScope(
+          child: MaterialApp(
+            home: Builder(
+              builder: (context) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () async {
+                      returned = await Navigator.of(context).push<FilterResult>(
+                        MaterialPageRoute(
+                          builder: (_) => FilterScreen(availableProducts: products),
+                        ),
+                      );
+                    },
+                    child: const Text('Open'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Open'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Show 2 Results'), findsOneWidget);
+
+      await tester.scrollUntilVisible(
+        find.text('T-Shirt'),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('T-Shirt'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Show 1 Results'), findsOneWidget);
+
+      await tester.tap(find.text('Show 1 Results'));
+      await tester.pumpAndSettle();
+
+      expect(returned, isNotNull);
+      expect(returned!.category, 'T-Shirt');
+    });
+
+    testWidgets('OrdersScreen displays active order and moves to history when received', (
+      tester,
+    ) async {
+      _setPhoneViewport(tester);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await container.read(ordersProvider.notifier).placeOrder(
+            items: [_product()],
+            subtotal: 120000,
+            paymentMethod: 'QRIS',
+            buyerName: 'Dinda',
+            pickupLocation: 'Lowokwaru, Malang',
+            pickupNotes: 'Meet at cafe',
+          );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: OrdersScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pending Meetup'), findsOneWidget);
+      await tester.tap(find.text('Mark Received'));
+      await tester.pumpAndSettle();
+
+      expect(container.read(ordersProvider).first.status, OrderStatus.completed);
+      await tester.tap(find.textContaining('History'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Completed'), findsOneWidget);
+    });
+
+    testWidgets('NotificationsScreen marks all notifications read', (
+      tester,
+    ) async {
+      _setPhoneViewport(tester);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: NotificationsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Mark all read'), findsOneWidget);
+      await tester.tap(find.text('Mark all read'));
+      await tester.pumpAndSettle();
+
+      expect(container.read(unreadNotificationsCountProvider), 0);
+      expect(find.text('Mark all read'), findsNothing);
+    });
+
+    testWidgets('SupportContactScreen validates input and submits ticket notification', (
+      tester,
+    ) async {
+      _setPhoneViewport(tester);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final beforeCount = container.read(notificationsProvider).length;
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: SupportContactScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Send to Support'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Please describe your issue in at least 10 characters.'),
+        findsOneWidget,
+      );
+
+      await tester.enterText(
+        find.byType(TextFormField).last,
+        'Need help checking the AI grade for my jacket order.',
+      );
+      await tester.tap(find.text('Send to Support'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Request submitted'), findsOneWidget);
+      expect(container.read(notificationsProvider).length, beforeCount + 1);
+    });
+
+    testWidgets('SettingsScreen updates AppSettingsProvider switches', (
+      tester,
+    ) async {
+      _setPhoneViewport(tester);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: SettingsScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(container.read(appSettingsProvider).pushNotifications, isTrue);
+      await tester.tap(find.byType(Switch).first);
+      await tester.pumpAndSettle();
+
+      expect(container.read(appSettingsProvider).pushNotifications, isFalse);
+    });
+
+    testWidgets('CheckoutScreen places order and opens OrderConfirmationScreen', (
+      tester,
+    ) async {
+      _setPhoneViewport(tester);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final item = _product(id: 'chk-1', price: 120000);
+      container.read(cartProvider.notifier).add(item);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: CheckoutScreen(
+              items: [item],
+              subtotal: 120000,
+              itemCount: 1,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Place order'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Order Confirmed'), findsOneWidget);
+      expect(container.read(cartProvider), isEmpty);
+      expect(container.read(ordersProvider).length, 1);
+    });
+
+    testWidgets('ChatWithSellerScreen displays real seller and sends message to ChatInboxScreen', (
+      tester,
+    ) async {
+      _setPhoneViewport(tester);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final details = ProductDetailsData.fromModel(_product());
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(home: ChatWithSellerScreen(product: details)),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('Arga Thrift'), findsOneWidget);
+      expect(find.text('Dinda Putri'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'Masih ready kak?');
+      await tester.tap(find.byIcon(Icons.send_rounded));
+      await tester.pumpAndSettle();
+
+      expect(container.read(chatInboxProvider).length, 1);
+      expect(
+        container.read(chatInboxProvider).first.lastMessage?.text,
+        'Masih ready kak?',
+      );
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: ChatInboxScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Arga Thrift'), findsOneWidget);
+      expect(find.text('Masih ready kak?'), findsOneWidget);
+    });
+
+    testWidgets('All new & updated screens render cleanly at 390x844', (
+      tester,
+    ) async {
+      _setPhoneViewport(tester);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      for (final screen in const <Widget>[
+        ProfileScreen(),
+        EditProfileScreen(),
+        PasswordResetScreen(),
+        SellerStoreScreen(
+          sellerId: '',
+          sellerName: 'Arga Thrift',
+          sellerAvatar: 'AT',
+        ),
+        PrivacySecurityScreen(),
+        SavedItemsScreen(),
+        HelpCenterScreen(),
+      ]) {
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(home: screen),
+          ),
+        );
+        await tester.pumpAndSettle();
+      }
+    });
+  });
+}
