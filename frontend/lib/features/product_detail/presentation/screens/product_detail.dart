@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,6 +7,7 @@ import 'package:latlong2/latlong.dart';
 import '../../../../core/models/product_model.dart';
 import '../../../../core/state/cart_provider.dart';
 import '../../../../shared/config/map_config.dart';
+import '../../../../shared/widgets/app_network_image.dart';
 import '../../../../shared/widgets/osm_map_view.dart';
 import '../../../chat/presentation/screens/chat_with_seller_screen.dart';
 import '../../../checkout/presentation/screens/cart_screen.dart';
@@ -210,12 +210,10 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       itemCount: galleryUrls.length,
                       onPageChanged: (index) =>
                           setState(() => _heroPage = index),
-                      itemBuilder: (context, index) => CachedNetworkImage(
+                      itemBuilder: (context, index) => AppNetworkImage(
                         imageUrl: galleryUrls[index],
                         fit: BoxFit.cover,
-                        placeholder: (context, url) => _fallbackHero(product),
-                        errorWidget: (context, url, error) =>
-                            _fallbackHero(product),
+                        fallback: _fallbackHero(product),
                       ),
                     )
                   else

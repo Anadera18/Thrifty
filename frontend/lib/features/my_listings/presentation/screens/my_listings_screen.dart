@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -8,6 +7,7 @@ import '../../../home/presentation/screens/home_screen.dart';
 import '../../../add_product/presentation/screens/add_product_screen.dart';
 import '../../../../core/models/product_model.dart';
 import '../../../../core/services/supabase_product_service.dart';
+import '../../../../shared/widgets/app_network_image.dart';
 
 const _bg = Color(0xFFFBF9FF);
 const _surface = Colors.white;
@@ -575,11 +575,10 @@ class _ListingCard extends StatelessWidget {
               width: 72,
               height: 72,
               child: hasImage
-                  ? CachedNetworkImage(
+                  ? AppNetworkImage(
                       imageUrl: listing.imageUrls.first,
                       fit: BoxFit.cover,
-                      placeholder: (context, url) => _fallbackCover(),
-                      errorWidget: (context, url, error) => _fallbackCover(),
+                      fallback: _fallbackCover(),
                     )
                   : _fallbackCover(),
             ),
