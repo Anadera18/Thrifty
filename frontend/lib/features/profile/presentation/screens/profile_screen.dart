@@ -80,7 +80,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ? 'Loading account…'
             : role == 'seller'
                 ? 'Seller account'
-                : 'Buyer account';
+                : 'User account';
     final createdAt = DateTime.tryParse(profile?['created_at']?.toString() ?? '');
     final memberLabel = createdAt == null
         ? (user == null ? 'Browsing as a guest' : 'THRIFTY member')
@@ -300,12 +300,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   Future<void> _switchAccountMode(
     BuildContext context,
     WidgetRef ref,
-    String targetRole,
     bool currentlySeller,
   ) async {
-    final currentRole = currentlySeller ? 'seller' : 'buyer';
-    if (currentRole == targetRole) return;
-
+    final targetRole = currentlySeller ? 'buyer' : 'seller';
+    final messenger = ScaffoldMessenger.maybeOf(context);
     final persisted = await ref
         .read(accountModeOverrideProvider.notifier)
         .switchMode(targetRole);
@@ -319,17 +317,20 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       );
     } else {
       ref.read(notificationsProvider.notifier).add(
-        title: 'Switched to Buyer Mode',
+        title: 'Switched to User Mode',
         message: 'Enjoy casual browsing, scrolling, and shopping on Thrifty.',
         category: AppNotificationCategory.safety,
       );
     }
 
-    if (!persisted && context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
+    if (!context.mounted) return;
+    _goHome(context);
+
+    if (!persisted) {
+      messenger?.showSnackBar(
         const SnackBar(
           content: Text(
-            'Account mode switched for this session. Run 006_allow_role_switch.sql in Supabase to save it permanently.',
+            'Account mode switched for this session.',
           ),
         ),
       );
@@ -368,7 +369,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         ? Icons.person_outline_rounded
                         : isSeller
                             ? Icons.storefront_outlined
-                            : Icons.shopping_bag_outlined,
+                            : Icons.person_outline_rounded,
                     color: isSeller ? _green : _darkTeal,
                   ),
                 ),
@@ -381,7 +382,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                         isSignedIn || isSeller
                             ? (isSeller
                                 ? 'Account mode · Seller'
-                                : 'Account mode · Buyer')
+                                : 'Account mode · User')
                             : 'Account mode',
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 12,
@@ -392,10 +393,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       const SizedBox(height: 2),
                       Text(
                         !isSignedIn && !isSeller
-                            ? 'Sign in to switch between Buyer & Seller modes.'
+                            ? 'Sign in to switch between User and Seller modes.'
                             : isSeller
-                                ? 'Upload listings, see payment alerts, and process orders.'
-                                : 'Casual browsing & scrolling. Switch to Seller anytime to sell.',
+                                ? 'Seller mode active. Upload items, view payment alerts, and process orders.'
+                                : 'User mode active (default). Browse normally, or switch to Seller anytime.',
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 10,
                           color: _muted,
@@ -408,70 +409,32 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ),
             if (isSignedIn) ...[
               const SizedBox(height: 12),
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () =>
-                          _switchAccountMode(context, ref, 'buyer', isSeller),
-                      icon: Icon(
-                        Icons.shopping_bag_outlined,
-                        size: 16,
-                        color: !isSeller ? Colors.white : _ink,
-                      ),
-                      label: Text(
-                        'Buyer',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: !isSeller ? Colors.white : _ink,
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor:
-                            !isSeller ? _darkTeal : Colors.transparent,
-                        side: BorderSide(
-                          color: !isSeller ? _darkTeal : _line,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                      ),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  onPressed: () => _switchAccountMode(context, ref, isSeller),
+                  icon: Icon(
+                    isSeller
+                        ? Icons.person_outline_rounded
+                        : Icons.storefront_outlined,
+                    size: 18,
+                  ),
+                  label: Text(
+                    isSeller ? 'Switch to User' : 'Switch to Seller',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: OutlinedButton.icon(
-                      onPressed: () =>
-                          _switchAccountMode(context, ref, 'seller', isSeller),
-                      icon: Icon(
-                        Icons.storefront_outlined,
-                        size: 16,
-                        color: isSeller ? Colors.white : _ink,
-                      ),
-                      label: Text(
-                        'Seller',
-                        style: GoogleFonts.plusJakartaSans(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                          color: isSeller ? Colors.white : _ink,
-                        ),
-                      ),
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor:
-                            isSeller ? _green : Colors.transparent,
-                        side: BorderSide(
-                          color: isSeller ? _green : _line,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                      ),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: isSeller ? _darkTeal : _green,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
                     ),
+                    padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
-                ],
+                ),
               ),
             ],
           ],
@@ -766,14 +729,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
   }
 
   void _goHome(BuildContext context) {
-    final navigator = Navigator.of(context);
-    if (navigator.canPop()) {
-      navigator.popUntil((route) => route.isFirst);
-    } else {
-      navigator.pushReplacement(
-        MaterialPageRoute(builder: (_) => const HomeScreen()),
-      );
-    }
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute<void>(builder: (_) => const HomeScreen()),
+      (route) => false,
+    );
   }
 }
 

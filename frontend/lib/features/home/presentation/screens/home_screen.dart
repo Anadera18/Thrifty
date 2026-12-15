@@ -742,6 +742,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           const SizedBox(height: 8),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const Icon(Icons.swap_vert_rounded, size: 16, color: _muted),
               const SizedBox(width: 6),
@@ -754,32 +755,39 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                 ),
               ),
               const SizedBox(width: 8),
-              ChoiceChip(
-                label: Text(
-                  'Default',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  children: [
+                    ChoiceChip(
+                      label: Text(
+                        'Default',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      selected: !_sortByNearest,
+                      onSelected: (_) => setState(() => _sortByNearest = false),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    ChoiceChip(
+                      label: Text(
+                        'Nearest first',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      selected: _sortByNearest,
+                      onSelected: (userLocation.hasLocation)
+                          ? (_) => setState(() => _sortByNearest = true)
+                          : null,
+                      visualDensity: VisualDensity.compact,
+                    ),
+                  ],
                 ),
-                selected: !_sortByNearest,
-                onSelected: (_) => setState(() => _sortByNearest = false),
-                visualDensity: VisualDensity.compact,
-              ),
-              const SizedBox(width: 6),
-              ChoiceChip(
-                label: Text(
-                  'Nearest first',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                selected: _sortByNearest,
-                onSelected: (userLocation.hasLocation)
-                    ? (_) => setState(() => _sortByNearest = true)
-                    : null,
-                visualDensity: VisualDensity.compact,
               ),
             ],
           ),
@@ -817,12 +825,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildSectionHeader() {
     return Row(
       children: [
-        Text(
-          'Active listings',
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-            color: _ink,
+        Flexible(
+          child: Text(
+            'Active listings',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 18,
+              fontWeight: FontWeight.w800,
+              color: _ink,
+            ),
           ),
         ),
         const SizedBox(width: 6),
@@ -830,7 +842,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           '${_visibleProducts.length} items',
           style: GoogleFonts.plusJakartaSans(fontSize: 11, color: _muted),
         ),
-        const Spacer(),
       ],
     );
   }

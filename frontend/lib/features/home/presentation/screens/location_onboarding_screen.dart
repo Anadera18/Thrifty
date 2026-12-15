@@ -23,8 +23,10 @@ class LocationOnboardingScreen extends ConsumerWidget {
   /// [userLocationProvider] handles granted/denied/permanently-denied and
   /// offers a manual fallback.
   void _onAllowLocation(BuildContext context) {
-    Navigator.of(context)
-        .pushReplacement(MaterialPageRoute(builder: (_) => const HomeScreen()));
+    Navigator.of(context).pushAndRemoveUntil(
+      MaterialPageRoute(builder: (_) => const HomeScreen()),
+      (route) => false,
+    );
   }
 
   @override

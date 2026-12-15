@@ -111,7 +111,14 @@ class _PrivacySecurityScreenState extends ConsumerState<PrivacySecurityScreen> {
                 const SizedBox(height: 10),
                 _infoRow('Signed in email', user?.email ?? 'Not signed in'),
                 const SizedBox(height: 6),
-                _infoRow('Account role', (role ?? 'guest').toUpperCase()),
+                _infoRow(
+                  'Account role',
+                  role == null
+                      ? 'GUEST'
+                      : role == 'seller'
+                          ? 'SELLER'
+                          : 'USER',
+                ),
                 const SizedBox(height: 6),
                 _infoRow(
                   'Location privacy',

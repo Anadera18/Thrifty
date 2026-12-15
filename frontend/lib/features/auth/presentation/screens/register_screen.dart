@@ -326,7 +326,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             ),
             const SizedBox(height: 14),
             Text(
-              'You can switch between Buyer and Seller mode anytime in Profile.',
+              'You can switch between User and Seller mode anytime in Profile.',
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 11,
                 color: _muted,

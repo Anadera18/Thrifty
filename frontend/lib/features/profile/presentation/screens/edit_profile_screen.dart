@@ -156,7 +156,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                                     child: Text(
                                       role == 'seller'
                                           ? 'Seller account'
-                                          : 'Buyer account',
+                                          : 'User account',
                                       style: GoogleFonts.plusJakartaSans(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w700,
@@ -201,7 +201,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Your display name appears on your profile and seller listings. Switch between Buyer and Seller mode anytime in Profile.',
+                          'Your display name appears on your profile and seller listings. Switch between User and Seller mode anytime in Profile.',
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 11,
                             color: _muted,
