@@ -63,13 +63,44 @@ final currentSupabaseProfileProvider =
   return ref.read(supabaseAuthServiceProvider).getProfile(user.id);
 });
 
+class AccountModeOverrideNotifier extends Notifier<String?> {
+  @override
+  String? build() {
+    ref.watch(currentSupabaseUserProvider.select((u) => u?.id));
+    return null;
+  }
+
+  Future<bool> switchMode(String targetRole) async {
+    if (targetRole != 'buyer' && targetRole != 'seller') return false;
+    state = targetRole;
+    if (!_isSupabaseReady || ref.read(currentSupabaseUserProvider) == null) {
+      return false;
+    }
+    final synced =
+        await ref.read(supabaseAuthServiceProvider).switchAccountRole(targetRole);
+    ref.invalidate(currentSupabaseProfileProvider);
+    return synced;
+  }
+}
+
+final accountModeOverrideProvider =
+    NotifierProvider<AccountModeOverrideNotifier, String?>(
+  AccountModeOverrideNotifier.new,
+);
+
 final currentSupabaseRoleProvider = Provider<String?>((ref) {
+  final override = ref.watch(accountModeOverrideProvider);
+  if (override == 'buyer' || override == 'seller') return override;
+
+  final user = ref.watch(currentSupabaseUserProvider);
+  if (user == null) return null;
+
   final profile = ref.watch(currentSupabaseProfileProvider);
   return profile.when(
     data: (row) {
       final role = row?['role'];
       if (role == 'buyer' || role == 'seller') return role as String;
-      return null;
+      return 'buyer';
     },
     loading: () => null,
     error: (_, __) => null,

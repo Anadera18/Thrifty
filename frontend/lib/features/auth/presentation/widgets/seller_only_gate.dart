@@ -30,6 +30,9 @@ class SellerOnlyGate extends ConsumerWidget {
       );
     }
 
+    final activeRole = ref.watch(currentSupabaseRoleProvider);
+    if (activeRole == 'seller') return child;
+
     final profile = ref.watch(currentSupabaseProfileProvider);
     return profile.when(
       loading: () => const Scaffold(
@@ -42,12 +45,16 @@ class SellerOnlyGate extends ConsumerWidget {
         onPressed: () => ref.invalidate(currentSupabaseProfileProvider),
       ),
       data: (row) {
-        if (row?['role'] == 'seller') return child;
+        if (ref.watch(currentSupabaseRoleProvider) == 'seller') return child;
         return _AccessMessage(
-          title: 'Seller account required',
-          message: 'This feature is available only to seller accounts.',
-          actionLabel: 'Go back',
-          onPressed: () => Navigator.of(context).maybePop(),
+          title: 'Seller mode required',
+          message:
+              'Switch your account mode to Seller in Profile to upload items and manage listings.',
+          actionLabel: 'Switch to Seller',
+          onPressed: () =>
+              ref.read(accountModeOverrideProvider.notifier).switchMode('seller'),
+          secondaryActionLabel: 'Go back',
+          onSecondaryPressed: () => Navigator.of(context).maybePop(),
         );
       },
     );
@@ -60,12 +67,16 @@ class _AccessMessage extends StatelessWidget {
     required this.message,
     required this.actionLabel,
     required this.onPressed,
+    this.secondaryActionLabel,
+    this.onSecondaryPressed,
   });
 
   final String title;
   final String message;
   final String actionLabel;
   final VoidCallback onPressed;
+  final String? secondaryActionLabel;
+  final VoidCallback? onSecondaryPressed;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +96,13 @@ class _AccessMessage extends StatelessWidget {
               Text(message, textAlign: TextAlign.center),
               const SizedBox(height: 16),
               ElevatedButton(onPressed: onPressed, child: Text(actionLabel)),
+              if (secondaryActionLabel != null && onSecondaryPressed != null) ...[
+                const SizedBox(height: 8),
+                TextButton(
+                  onPressed: onSecondaryPressed,
+                  child: Text(secondaryActionLabel!),
+                ),
+              ],
             ],
           ),
         ),

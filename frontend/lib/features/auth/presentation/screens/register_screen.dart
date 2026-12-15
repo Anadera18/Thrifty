@@ -29,8 +29,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _hideConfirmPassword = true;
   bool _agreedToTerms = false;
   bool _isLoading = false;
-  String? _selectedRole;
-  bool _roleError = false;
 
   @override
   void dispose() {
@@ -46,11 +44,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     final formIsValid = _formKey.currentState?.validate() ?? false;
     if (!formIsValid) return;
-
-    if (_selectedRole == null) {
-      setState(() => _roleError = true);
-      return;
-    }
 
     if (!_agreedToTerms) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -69,7 +62,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         email: _emailController.text.trim(),
         password: _passwordController.text,
         displayName: _nameController.text.trim(),
-        role: _selectedRole!,
+        role: 'buyer',
       );
 
       if (response.user == null || response.session == null) {
@@ -329,53 +322,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
               onFieldSubmitted: (_) => _createAccount(),
             ),
             const SizedBox(height: 14),
-            _label('I want to'),
-            const SizedBox(height: 5),
             Text(
-              'Choose how you will use THRIFTY. You can browse as a buyer or list items as a seller.',
+              'You can switch between Buyer and Seller mode anytime in Profile.',
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 11,
-                height: 1.4,
-                color: _muted,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: _buildRoleChoice(
-                    role: 'buyer',
-                    title: 'Buyer',
-                    description: 'Find and purchase items',
-                    icon: Icons.shopping_bag_outlined,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _buildRoleChoice(
-                    role: 'seller',
-                    title: 'Seller',
-                    description: 'List items for sale',
-                    icon: Icons.sell_outlined,
-                  ),
-                ),
-              ],
-            ),
-            if (_roleError) ...[
-              const SizedBox(height: 5),
-              Text(
-                'Choose Buyer or Seller to continue.',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11,
-                  color: const Color(0xFFB42318),
-                ),
-              ),
-            ],
-            const SizedBox(height: 5),
-            Text(
-              'Account roles are fixed after registration.',
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 10,
                 color: _muted,
               ),
             ),
@@ -421,69 +371,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildRoleChoice({
-    required String role,
-    required String title,
-    required String description,
-    required IconData icon,
-  }) {
-    final selected = _selectedRole == role;
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '$title: $description',
-      child: InkWell(
-        onTap: _isLoading
-            ? null
-            : () => setState(() {
-                  _selectedRole = role;
-                  _roleError = false;
-                }),
-        borderRadius: BorderRadius.circular(10),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 150),
-          constraints: const BoxConstraints(minHeight: 88),
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: selected ? const Color(0xFFEAF3EC) : _fieldBg,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
-              color: selected
-                  ? _green
-                  : _roleError
-                      ? const Color(0xFFD64545)
-                      : Colors.transparent,
-              width: selected || _roleError ? 1.2 : 1,
-            ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(icon, size: 18, color: selected ? _green : _muted),
-              const SizedBox(height: 5),
-              Text(
-                title,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: _ink,
-                ),
-              ),
-              Text(
-                description,
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 9,
-                  color: _muted,
-                ),
-              ),
-            ],
-          ),
         ),
       ),
     );

@@ -69,5 +69,30 @@ class SupabaseAuthService {
     return _client.auth.resetPasswordForEmail(email.trim());
   }
 
+  /// Switches the signed-in user's persisted profile role ('buyer' or 'seller').
+  /// Returns true when Supabase accepted the update, or false if a legacy DB
+  /// trigger rejected the role mutation (e.g. 006_allow_role_switch.sql not run).
+  Future<bool> switchAccountRole(String targetRole) async {
+    if (targetRole != 'buyer' && targetRole != 'seller') {
+      throw ArgumentError.value(targetRole, 'targetRole', 'Must be buyer or seller');
+    }
+    final user = _client.auth.currentUser;
+    if (user == null) {
+      throw StateError('Sign in is required to switch account mode.');
+    }
+    try {
+      await _client
+          .from('profiles')
+          .update({'role': targetRole})
+          .eq('id', user.id);
+      await _client.auth.updateUser(
+        UserAttributes(data: {'role': targetRole}),
+      );
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<void> signOut() => _client.auth.signOut();
 }

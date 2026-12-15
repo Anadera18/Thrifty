@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:thrifty/core/state/orders_provider.dart';
+import 'package:thrifty/features/orders/presentation/screens/orders_screen.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -171,6 +173,11 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
               sliver: SliverToBoxAdapter(child: _buildHeader()),
             ),
+            if (isSeller)
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(18, 14, 18, 0),
+                sliver: SliverToBoxAdapter(child: _buildSellerAlertsCard()),
+              ),
             SliverPadding(
               padding: const EdgeInsets.fromLTRB(18, 18, 18, 0),
               sliver: SliverToBoxAdapter(child: _buildSearch()),
@@ -481,6 +488,134 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return OutlineInputBorder(
       borderRadius: BorderRadius.circular(14),
       borderSide: BorderSide(color: color),
+    );
+  }
+
+  Widget _buildSellerAlertsCard() {
+    final orders = ref.watch(ordersProvider);
+    final unreadAlerts = ref.watch(unreadNotificationsCountProvider);
+    final pendingCount =
+        orders.where((o) => o.status == OrderStatus.pendingMeetup).length;
+    final processedCount =
+        orders.where((o) => o.status == OrderStatus.readyForPickup).length;
+
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: const Color(0xFFEAF3EC),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: const Color(0xFFC5DFCA)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF2F6B43),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: const Icon(
+                  Icons.storefront_outlined,
+                  color: Colors.white,
+                  size: 20,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Seller Mode · Payment & Order Alerts',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                        color: Color(0xFF102026),
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '$pendingCount waiting processing · $processedCount ready for pickup · $unreadAlerts unread alerts',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11,
+                        color: Color(0xFF42594B),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const OrdersScreen()),
+                    );
+                  },
+                  icon: const Icon(Icons.payments_outlined, size: 16),
+                  label: const Text('Orders & Payments'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: const Color(0xFF2F6B43),
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    textStyle: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const NotificationsScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(
+                    Icons.notifications_active_outlined,
+                    size: 16,
+                    color: Color(0xFF0B7C73),
+                  ),
+                  label: Text(
+                    'Alerts ($unreadAlerts)',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: Color(0xFF0B7C73),
+                    ),
+                  ),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    side: const BorderSide(color: Color(0xFFC5DFCA)),
+                    padding: const EdgeInsets.symmetric(vertical: 10),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
     );
   }
 

@@ -45,7 +45,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
       _initialized = true;
     }
 
-    final role = profile?['role']?.toString() ?? 'guest';
+    final role = ref.watch(currentSupabaseRoleProvider) ?? 'guest';
     final email = user?.email ?? 'Not signed in';
 
     return Scaffold(

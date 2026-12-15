@@ -457,9 +457,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       ref.read(cartProvider.notifier).clear();
     }
     ref.read(notificationsProvider.notifier).add(
-          title: 'Order ${order.id} placed',
+          title: 'Payment ($_paymentMethod) · Order ${order.id}',
           message:
-              '${widget.itemCount} item(s) reserved via $_paymentMethod for meetup at $pickup.',
+              '${widget.itemCount} item(s) confirmed via $_paymentMethod for meetup at $pickup. Ready for seller processing.',
           category: AppNotificationCategory.order,
         );
     if (!mounted) return;

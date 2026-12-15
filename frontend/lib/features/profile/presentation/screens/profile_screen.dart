@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:thrifty/core/state/notifications_provider.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -65,7 +66,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
       loading: () => null,
       error: (_, __) => null,
     );
-    final role = profile?['role'];
+    final role = ref.watch(currentSupabaseRoleProvider);
     final isSeller = role == 'seller';
     final displayName = profile?['display_name'] is String
         ? profile!['display_name'] as String
@@ -74,14 +75,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             : 'Profile unavailable';
     final email = user?.email ?? 'Browsing without an account';
     final roleLabel = user == null
-        ? 'Guest access'
-        : profileState.isLoading
+        ? (role == 'seller' ? 'Seller mode' : 'Guest access')
+        : profileState.isLoading && role == null
             ? 'Loading account…'
             : role == 'seller'
                 ? 'Seller account'
-                : role == 'buyer'
-                    ? 'Buyer account'
-                    : 'Account role unavailable';
+                : 'Buyer account';
     final createdAt = DateTime.tryParse(profile?['created_at']?.toString() ?? '');
     final memberLabel = createdAt == null
         ? (user == null ? 'Browsing as a guest' : 'THRIFTY member')
@@ -126,7 +125,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             const SizedBox(height: 14),
             _buildStatsRow(isSeller),
             const SizedBox(height: 14),
-            _buildRoleCard(isSeller, roleLabel),
+            _buildRoleCard(
+              context,
+              ref,
+              isSeller: isSeller,
+              roleLabel: roleLabel,
+              isSignedIn: user != null,
+            ),
             const SizedBox(height: 14),
             _buildMenuCard(context, isSeller),
             const SizedBox(height: 16),
@@ -290,62 +295,186 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     );
   }
 
-  Widget _buildRoleCard(bool isSeller, String roleLabel) => Container(
-    width: double.infinity,
-    padding: const EdgeInsets.all(14),
-    decoration: BoxDecoration(
-      color: _surface,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: _line),
-    ),
-    child: Row(
-      children: [
-        Container(
-          width: 40,
-          height: 40,
-          decoration: BoxDecoration(
-            color: _cyanSoft,
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: Icon(
-            roleLabel == 'Guest access'
-                ? Icons.person_outline_rounded
-                : isSeller
-                    ? Icons.storefront_outlined
-                    : Icons.shopping_bag_outlined,
-            color: _darkTeal,
+  Future<void> _switchAccountMode(
+    BuildContext context,
+    WidgetRef ref,
+    String targetRole,
+    bool currentlySeller,
+  ) async {
+    final currentRole = currentlySeller ? 'seller' : 'buyer';
+    if (currentRole == targetRole) return;
+
+    final persisted = await ref
+        .read(accountModeOverrideProvider.notifier)
+        .switchMode(targetRole);
+
+    if (targetRole == 'seller') {
+      ref.read(notificationsProvider.notifier).add(
+        title: 'Switched to Seller Mode',
+        message:
+            'You can now upload items, view payment alerts, and process buyer orders.',
+        category: AppNotificationCategory.listing,
+      );
+    } else {
+      ref.read(notificationsProvider.notifier).add(
+        title: 'Switched to Buyer Mode',
+        message: 'Enjoy casual browsing, scrolling, and shopping on Thrifty.',
+        category: AppNotificationCategory.safety,
+      );
+    }
+
+    if (!persisted && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Account mode switched for this session. Run 006_allow_role_switch.sql in Supabase to save it permanently.',
           ),
         ),
-        const SizedBox(width: 10),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'Account role',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  color: _ink,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                roleLabel == 'Guest access'
-                    ? 'Log in to use a registered account.'
-                    : roleLabel == 'Account role unavailable'
-                        ? 'The account profile could not be loaded.'
+      );
+    }
+  }
+
+  Widget _buildRoleCard(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool isSeller,
+    required String roleLabel,
+    required bool isSignedIn,
+  }) =>
+      Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: _surface,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: _line),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: isSeller ? const Color(0xFFEAF3EC) : _cyanSoft,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(
+                    roleLabel == 'Guest access'
+                        ? Icons.person_outline_rounded
                         : isSeller
-                            ? 'Seller features follow your saved profile role.'
-                            : 'Buyer features follow your saved profile role.',
-                style: GoogleFonts.plusJakartaSans(fontSize: 10, color: _muted),
+                            ? Icons.storefront_outlined
+                            : Icons.shopping_bag_outlined,
+                    color: isSeller ? _green : _darkTeal,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        isSignedIn || isSeller
+                            ? (isSeller
+                                ? 'Account mode · Seller'
+                                : 'Account mode · Buyer')
+                            : 'Account mode',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w800,
+                          color: _ink,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        !isSignedIn && !isSeller
+                            ? 'Sign in to switch between Buyer & Seller modes.'
+                            : isSeller
+                                ? 'Upload listings, see payment alerts, and process orders.'
+                                : 'Casual browsing & scrolling. Switch to Seller anytime to sell.',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 10,
+                          color: _muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            if (isSignedIn) ...[
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () =>
+                          _switchAccountMode(context, ref, 'buyer', isSeller),
+                      icon: Icon(
+                        Icons.shopping_bag_outlined,
+                        size: 16,
+                        color: !isSeller ? Colors.white : _ink,
+                      ),
+                      label: Text(
+                        'Buyer',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: !isSeller ? Colors.white : _ink,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor:
+                            !isSeller ? _darkTeal : Colors.transparent,
+                        side: BorderSide(
+                          color: !isSeller ? _darkTeal : _line,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: () =>
+                          _switchAccountMode(context, ref, 'seller', isSeller),
+                      icon: Icon(
+                        Icons.storefront_outlined,
+                        size: 16,
+                        color: isSeller ? Colors.white : _ink,
+                      ),
+                      label: Text(
+                        'Seller',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: isSeller ? Colors.white : _ink,
+                        ),
+                      ),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor:
+                            isSeller ? _green : Colors.transparent,
+                        side: BorderSide(
+                          color: isSeller ? _green : _line,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
-          ),
+          ],
         ),
-      ],
-    ),
-  );
+      );
 
   Widget _buildMenuCard(BuildContext context, bool isSeller) {
     final loc = ref.watch(userLocationProvider);
