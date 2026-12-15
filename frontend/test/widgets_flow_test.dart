@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:thrifty/core/models/product_model.dart';
 import 'package:thrifty/core/services/ai_grading_service.dart';
 import 'package:thrifty/core/state/cart_provider.dart';
@@ -517,6 +518,82 @@ void main() {
         );
         expect(find.text('Processed · Ready for pickup'), findsOneWidget);
         expect(find.text('Order ${order.id} processed'), findsOneWidget);
+
+        await tester.pump(const Duration(seconds: 5));
+      },
+    );
+
+    testWidgets(
+      'ProfileScreen single switch button toggles User <-> Seller and returns to Home',
+      (tester) async {
+        _setPhoneViewport(tester);
+        const testUser = User(
+          id: 'user-1',
+          appMetadata: <String, dynamic>{},
+          userMetadata: <String, dynamic>{},
+          aud: 'authenticated',
+          email: 'tiara@example.com',
+          createdAt: '2026-12-15T00:00:00Z',
+        );
+        final container = ProviderContainer(
+          overrides: [
+            currentSupabaseUserProvider.overrideWithValue(testUser),
+            currentSupabaseProfileProvider.overrideWith(
+              (ref) async => <String, dynamic>{
+                'id': 'user-1',
+                'display_name': 'Tiara',
+                'role': 'buyer',
+              },
+            ),
+          ],
+        );
+        addTearDown(container.dispose);
+        final navKey = GlobalKey<NavigatorState>();
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              navigatorKey: navKey,
+              builder: (context, child) => AppNotificationBannerHost(
+                navigatorKey: navKey,
+                child: child ?? const SizedBox.shrink(),
+              ),
+              home: const ProfileScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('User account'), findsOneWidget);
+        expect(find.text('Account mode · User'), findsOneWidget);
+        expect(find.text('Switch to Seller'), findsOneWidget);
+        expect(find.text('Switch to User'), findsNothing);
+
+        await tester.ensureVisible(find.text('Switch to Seller'));
+        await tester.tap(find.text('Switch to Seller'));
+        await tester.pumpAndSettle();
+
+        expect(container.read(currentSupabaseRoleProvider), 'seller');
+        expect(find.text('Seller Mode · Payment & Order Alerts'), findsOneWidget);
+        expect(find.text('Sell Item'), findsOneWidget);
+
+        await tester.pump(const Duration(seconds: 5));
+        await tester.tap(find.text('Profile').last);
+        await tester.pumpAndSettle();
+
+        expect(find.text('Seller account'), findsOneWidget);
+        expect(find.text('Account mode · Seller'), findsOneWidget);
+        expect(find.text('Switch to User'), findsOneWidget);
+        expect(find.text('Switch to Seller'), findsNothing);
+
+        await tester.ensureVisible(find.text('Switch to User'));
+        await tester.tap(find.text('Switch to User'));
+        await tester.pumpAndSettle();
+
+        expect(container.read(currentSupabaseRoleProvider), 'buyer');
+        expect(find.text('Seller Mode · Payment & Order Alerts'), findsNothing);
+        expect(find.text('Sell Item'), findsNothing);
 
         await tester.pump(const Duration(seconds: 5));
       },
