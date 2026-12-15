@@ -8,6 +8,7 @@ import 'package:thrifty/core/state/notifications_provider.dart';
 import 'package:thrifty/core/state/orders_provider.dart';
 import 'package:thrifty/core/state/settings_provider.dart';
 import 'package:thrifty/core/state/user_location_provider.dart';
+import 'package:thrifty/features/auth/presentation/providers/auth_state_providers.dart';
 import 'package:thrifty/features/product_detail/presentation/screens/product_detail.dart';
 
 ProductModel _sampleProduct({
@@ -180,6 +181,25 @@ void main() {
       expect(state.pushNotifications, isFalse);
       expect(state.priceAlerts, isTrue);
       expect(state.pickupPreference, 'Flexible');
+    });
+  });
+
+  group('AccountModeOverrideProvider', () {
+    test('switches between Seller and Buyer mode', () async {
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      expect(container.read(currentSupabaseRoleProvider), isNull);
+
+      await container
+          .read(accountModeOverrideProvider.notifier)
+          .switchMode('seller');
+      expect(container.read(currentSupabaseRoleProvider), 'seller');
+
+      await container
+          .read(accountModeOverrideProvider.notifier)
+          .switchMode('buyer');
+      expect(container.read(currentSupabaseRoleProvider), 'buyer');
     });
   });
 }

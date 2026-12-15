@@ -8,7 +8,9 @@ import 'package:thrifty/core/state/chat_provider.dart';
 import 'package:thrifty/core/state/notifications_provider.dart';
 import 'package:thrifty/core/state/orders_provider.dart';
 import 'package:thrifty/core/state/settings_provider.dart';
+import 'package:thrifty/features/auth/presentation/providers/auth_state_providers.dart';
 import 'package:thrifty/features/auth/presentation/screens/password_reset_screen.dart';
+import 'package:thrifty/features/auth/presentation/screens/register_screen.dart';
 import 'package:thrifty/features/chat/presentation/screens/chat_inbox_screen.dart';
 import 'package:thrifty/features/chat/presentation/screens/chat_with_seller_screen.dart';
 import 'package:thrifty/features/checkout/presentation/screens/cart_screen.dart';
@@ -25,6 +27,7 @@ import 'package:thrifty/features/profile/presentation/screens/seller_store_scree
 import 'package:thrifty/features/saved_items/presentation/screens/saved_items_screen.dart';
 import 'package:thrifty/features/settings/presentation/screens/privacy_security_screen.dart';
 import 'package:thrifty/features/settings/presentation/screens/settings_screen.dart';
+import 'package:thrifty/shared/widgets/app_notification_banner.dart';
 
 ProductModel _product({
   String id = 'item-1',
@@ -405,5 +408,118 @@ void main() {
         await tester.pumpAndSettle();
       }
     });
+
+    testWidgets('AppNotificationBannerHost pops up notification banner and auto-dismisses', (
+      tester,
+    ) async {
+      _setPhoneViewport(tester);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+      final navKey = GlobalKey<NavigatorState>();
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            navigatorKey: navKey,
+            builder: (context, child) => AppNotificationBannerHost(
+              navigatorKey: navKey,
+              child: child ?? const SizedBox.shrink(),
+            ),
+            routes: {
+              '/notifications': (context) => const NotificationsScreen(),
+            },
+            home: const Scaffold(body: Center(child: Text('Root'))),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      container.read(notificationsProvider.notifier).add(
+            title: 'Order THR-9988 placed',
+            message: 'Meetup confirmed in Lowokwaru.',
+            category: AppNotificationCategory.order,
+          );
+      await tester.pump();
+
+      expect(find.text('Order THR-9988 placed'), findsOneWidget);
+      expect(find.text('Meetup confirmed in Lowokwaru.'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 5));
+      expect(find.text('Order THR-9988 placed'), findsNothing);
+    });
+
+    testWidgets('RegisterScreen omits Seller/Buyer picker at 390x844', (
+      tester,
+    ) async {
+      _setPhoneViewport(tester);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: const MaterialApp(home: RegisterScreen()),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('I want to'), findsNothing);
+      expect(find.text('Create Account'), findsWidgets);
+    });
+
+    testWidgets(
+      'OrdersScreen Seller mode shows payment alert and Mark Processed notification',
+      (tester) async {
+        _setPhoneViewport(tester);
+        final container = ProviderContainer();
+        addTearDown(container.dispose);
+        final navKey = GlobalKey<NavigatorState>();
+
+        await container
+            .read(accountModeOverrideProvider.notifier)
+            .switchMode('seller');
+
+        final order = await container.read(ordersProvider.notifier).placeOrder(
+              items: [_product()],
+              subtotal: 120000,
+              paymentMethod: 'QRIS',
+              buyerName: 'Dinda',
+              pickupLocation: 'Lowokwaru, Malang',
+              pickupNotes: 'Meet at cafe',
+            );
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: MaterialApp(
+              navigatorKey: navKey,
+              builder: (context, child) => AppNotificationBannerHost(
+                navigatorKey: navKey,
+                child: child ?? const SizedBox.shrink(),
+              ),
+              home: const OrdersScreen(),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Seller Orders & Payments'), findsOneWidget);
+        expect(find.text('Payment received via QRIS'), findsOneWidget);
+        expect(find.text('Mark Processed'), findsOneWidget);
+
+        await tester.tap(find.text('Mark Processed'));
+        await tester.pump();
+
+        expect(
+          container.read(ordersProvider).first.status,
+          OrderStatus.readyForPickup,
+        );
+        expect(find.text('Processed · Ready for pickup'), findsOneWidget);
+        expect(find.text('Order ${order.id} processed'), findsOneWidget);
+
+        await tester.pump(const Duration(seconds: 5));
+      },
+    );
   });
 }
