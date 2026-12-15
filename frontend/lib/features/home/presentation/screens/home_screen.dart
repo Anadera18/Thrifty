@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:thrifty/core/state/orders_provider.dart';
 import 'package:thrifty/features/orders/presentation/screens/orders_screen.dart';
-import 'package:cached_network_image/cached_network_image.dart';
+import 'package:thrifty/shared/widgets/app_network_image.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -698,32 +698,31 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
           ),
           const SizedBox(height: 10),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
-                'Radius filter:',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: _muted,
+              Padding(
+                padding: const EdgeInsets.only(top: 5),
+                child: Text(
+                  'Radius filter:',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w600,
+                    color: _muted,
+                  ),
                 ),
               ),
               const SizedBox(width: 8),
               Expanded(
-                child: SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  child: Row(
-                    children: [
-                      _radiusChip('All', null),
-                      const SizedBox(width: 6),
-                      _radiusChip('3 km', 3.0),
-                      const SizedBox(width: 6),
-                      _radiusChip('5 km', 5.0),
-                      const SizedBox(width: 6),
-                      _radiusChip('10 km', 10.0),
-                      const SizedBox(width: 6),
-                      _radiusChip('25 km', 25.0),
-                    ],
-                  ),
+                child: Wrap(
+                  spacing: 5,
+                  runSpacing: 5,
+                  children: [
+                    _radiusChip('All', null),
+                    _radiusChip('3 km', 3.0),
+                    _radiusChip('5 km', 5.0),
+                    _radiusChip('10 km', 10.0),
+                    _radiusChip('25 km', 25.0),
+                  ],
                 ),
               ),
             ],
@@ -782,7 +781,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       onTap: () => ref.read(userLocationProvider.notifier).setRadius(km),
       borderRadius: BorderRadius.circular(10),
       child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
         decoration: BoxDecoration(
           color: isSelected ? _darkTeal : _background,
           borderRadius: BorderRadius.circular(10),
@@ -882,8 +881,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       if (isSeller) {
         _openListings(context);
       } else {
-        Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => const SavedItemsScreen()));
+        _openSaved(context);
       }
     }
   }
@@ -978,17 +976,28 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return filtered;
   }
 
-  void _openProfile(BuildContext context) {
-    Navigator.of(context)
+  Future<void> _openProfile(BuildContext context) async {
+    await Navigator.of(context)
         .push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
+    if (!mounted) return;
+    setState(() => _selectedNav = 0);
   }
 
-  void _openListings(BuildContext context) {
-    Navigator.of(context).push(
+  Future<void> _openListings(BuildContext context) async {
+    await Navigator.of(context).push(
       MaterialPageRoute(
         builder: (_) => const SellerOnlyGate(child: MyListingsScreen()),
       ),
     );
+    if (!mounted) return;
+    setState(() => _selectedNav = 0);
+  }
+
+  Future<void> _openSaved(BuildContext context) async {
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const SavedItemsScreen()));
+    if (!mounted) return;
+    setState(() => _selectedNav = 0);
   }
 
   Future<void> _openAddProduct(BuildContext context) async {
@@ -1092,11 +1101,10 @@ class _ProductCard extends StatelessWidget {
                 fit: StackFit.expand,
                 children: [
                   if (hasImage)
-                    CachedNetworkImage(
+                    AppNetworkImage(
                       imageUrl: product.imageUrls.first,
                       fit: BoxFit.cover,
-                      placeholder: (context, url) => _fallbackCover(),
-                      errorWidget: (context, url, error) => _fallbackCover(),
+                      fallback: _fallbackCover(),
                     )
                   else
                     _fallbackCover(),
@@ -1184,19 +1192,24 @@ class _ProductCard extends StatelessWidget {
                         Text(
                           product.formattedPrice,
                           style: GoogleFonts.plusJakartaSans(
-                            fontSize: 13,
+                            fontSize: 12.5,
                             fontWeight: FontWeight.w800,
                             color: _ink,
                           ),
                         ),
-                        const Spacer(),
-                        const Icon(Icons.star_rounded, size: 14, color: _green),
+                        const SizedBox(width: 6),
+                        const Icon(Icons.star_rounded, size: 13, color: _green),
                         const SizedBox(width: 2),
-                        Text(
-                          product.rating,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 10,
-                            color: _muted,
+                        Expanded(
+                          child: Text(
+                            product.rating,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.right,
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 10,
+                              color: _muted,
+                            ),
                           ),
                         ),
                       ],

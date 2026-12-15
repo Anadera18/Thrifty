@@ -256,12 +256,14 @@ class _AiGradingResultScreenState extends State<AiGradingResultScreen>
                     ),
                   ),
                   const SizedBox(width: 8),
-                  Text(
-                    'Step 2 of 3: AI Condition & Category Assessment',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontWeight: FontWeight.w700,
-                      fontSize: 14,
-                      color: const Color(0xFF0F172A),
+                  Expanded(
+                    child: Text(
+                      'Step 2 of 3: AI Condition & Category Assessment',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        color: const Color(0xFF0F172A),
+                      ),
                     ),
                   ),
                 ],
