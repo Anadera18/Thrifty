@@ -1,5 +1,5 @@
--- Optional migration for persistent Buyer Orders & In-App Chat Messages.
--- Run in Supabase SQL Editor after 001_schema.sql and 002_rls.sql.
+-- Migration for persistent Buyer/Seller Orders & In-App Chat Messages.
+-- Run after 001_schema.sql and 002_rls.sql.
 
 begin;
 
@@ -14,7 +14,8 @@ create table if not exists public.orders (
   payment_method text not null,
   pickup_location text not null,
   pickup_notes text not null default '',
-  status text not null default 'Pending Meetup',
+  status text not null default 'Pending Meetup'
+    check (status in ('Pending Meetup', 'Ready for Pickup', 'Completed', 'Cancelled')),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -32,8 +33,24 @@ create table if not exists public.messages (
 create index if not exists orders_buyer_created_idx
   on public.orders (buyer_id, created_at desc);
 
+create index if not exists orders_seller_created_idx
+  on public.orders (seller_id, created_at desc);
+
 create index if not exists messages_thread_created_idx
   on public.messages (thread_id, created_at asc);
+
+create index if not exists messages_recipient_created_idx
+  on public.messages (recipient_id, created_at desc);
+
+drop trigger if exists orders_set_updated_at on public.orders;
+create trigger orders_set_updated_at
+  before update on public.orders
+  for each row execute function private.set_updated_at();
+
+revoke all on table public.orders from public, anon, authenticated;
+revoke all on table public.messages from public, anon, authenticated;
+grant select, insert, update on table public.orders to authenticated;
+grant select, insert on table public.messages to authenticated;
 
 alter table public.orders enable row level security;
 alter table public.messages enable row level security;
@@ -51,7 +68,8 @@ create policy orders_buyer_insert
 drop policy if exists orders_owner_update on public.orders;
 create policy orders_owner_update
   on public.orders for update to authenticated
-  using (buyer_id = (select auth.uid()) or seller_id = (select auth.uid()));
+  using (buyer_id = (select auth.uid()) or seller_id = (select auth.uid()))
+  with check (buyer_id = (select auth.uid()) or seller_id = (select auth.uid()));
 
 drop policy if exists messages_participant_select on public.messages;
 create policy messages_participant_select
