@@ -203,7 +203,7 @@ class _AiGradingResultScreenState extends State<AiGradingResultScreen>
             ),
             const SizedBox(height: 20),
             Text(
-              'Analyzing clothing with MobileNetV2...',
+              'Analyzing clothing condition...',
               style: GoogleFonts.plusJakartaSans(
                 fontWeight: FontWeight.w700,
                 fontSize: 16,
@@ -330,7 +330,7 @@ class _AiGradingResultScreenState extends State<AiGradingResultScreen>
                               const Icon(Icons.auto_awesome, color: Colors.amberAccent, size: 14),
                               const SizedBox(width: 4),
                               Text(
-                                'AI Classification & Grading',
+                                'Condition Result',
                                 style: GoogleFonts.plusJakartaSans(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w600,
@@ -340,104 +340,27 @@ class _AiGradingResultScreenState extends State<AiGradingResultScreen>
                             ],
                           ),
                         ),
-                        const Spacer(),
-                        Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                          decoration: BoxDecoration(
-                            color: Colors.black.withValues(alpha: 0.25),
-                            borderRadius: BorderRadius.circular(8),
-                          ),
-                          child: Text(
-                            result?.isLiveModel == true ? 'Live ML Model' : 'Smart Heuristics',
-                            style: GoogleFonts.plusJakartaSans(
-                              color: Colors.white70,
-                              fontSize: 10,
-                              fontWeight: FontWeight.w500,
-                            ),
-                          ),
-                        ),
                       ],
                     ),
                     const SizedBox(height: 12),
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      crossAxisAlignment: CrossAxisAlignment.end,
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                result?.gradeTitle ?? 'Grade A · Like new',
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 20,
-                                ),
-                              ),
-                              const SizedBox(height: 2),
-                              Text(
-                                'Kondisi: ${result?.gradeSubtitle ?? 'Seperti Baru'} • ${( (result?.gradeConfidence ?? 0.9) * 100).toInt()}% Conf.',
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
+                        Text(
+                          result?.gradeTitle ?? 'Grade A · Like new',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 20,
                           ),
                         ),
-                        // Quality circle badge
-                        Container(
-                          width: 54,
-                          height: 54,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: Colors.white.withValues(alpha: 0.15),
-                            border: Border.all(color: Colors.white, width: 2),
+                        const SizedBox(height: 3),
+                        Text(
+                          'Kondisi: ${result?.gradeSubtitle ?? 'Seperti Baru'}',
+                          style: GoogleFonts.plusJakartaSans(
+                            color: Colors.white70,
+                            fontSize: 12,
                           ),
-                          alignment: Alignment.center,
-                          child: Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            children: [
-                              Text(
-                                '$qualityScore',
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 16,
-                                ),
-                              ),
-                              Text(
-                                'Score',
-                                style: GoogleFonts.plusJakartaSans(
-                                  color: Colors.white70,
-                                  fontSize: 9,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 14),
-                    const Divider(color: Colors.white24, height: 1),
-                    const SizedBox(height: 12),
-                    // Breakdown indicators
-                    Row(
-                      children: [
-                        _buildMetricChip(
-                          'Fabric Smoothness',
-                          '${result?.fabricIntegrity ?? 96}%',
-                        ),
-                        const SizedBox(width: 8),
-                        _buildMetricChip(
-                          'Color Vibrancy',
-                          '${result?.colorVibrancy ?? 95}%',
-                        ),
-                        const SizedBox(width: 8),
-                        _buildMetricChip(
-                          'Stitches & Seams',
-                          '${result?.seamCondition ?? 97}%',
                         ),
                       ],
                     ),
@@ -471,14 +394,14 @@ class _AiGradingResultScreenState extends State<AiGradingResultScreen>
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'AI Detected Category',
+                              'Detected Category',
                               style: GoogleFonts.plusJakartaSans(
                                 fontSize: 11,
                                 color: Colors.grey.shade600,
                               ),
                             ),
                             Text(
-                              '$_detectedCategory (${((result?.categoryConfidence ?? 0.9) * 100).toInt()}% Match)',
+                              _detectedCategory ?? '',
                               style: GoogleFonts.plusJakartaSans(
                                 fontWeight: FontWeight.bold,
                                 fontSize: 14,
@@ -647,41 +570,6 @@ class _AiGradingResultScreenState extends State<AiGradingResultScreen>
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildMetricChip(String label, String value) {
-    return Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 6),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(10),
-        ),
-        child: Column(
-          children: [
-            Text(
-              value,
-              style: GoogleFonts.plusJakartaSans(
-                color: Colors.white,
-                fontWeight: FontWeight.w800,
-                fontSize: 13,
-              ),
-            ),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.plusJakartaSans(
-                color: Colors.white70,
-                fontSize: 9,
-              ),
-            ),
-          ],
-        ),
-      ),
     );
   }
 

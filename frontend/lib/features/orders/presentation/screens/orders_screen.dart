@@ -1,6 +1,6 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:thrifty/features/auth/presentation/providers/auth_state_providers.dart';
+import 'package:thrifty/shared/widgets/app_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -239,10 +239,10 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                     width: 54,
                     height: 54,
                     child: first.imageUrls.isNotEmpty
-                        ? CachedNetworkImage(
+                        ? AppNetworkImage(
                             imageUrl: first.imageUrls.first,
                             fit: BoxFit.cover,
-                            errorWidget: (_, __, ___) => _thumbFallback(),
+                            fallback: _thumbFallback(),
                           )
                         : _thumbFallback(),
                   ),
