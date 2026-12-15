@@ -40,18 +40,8 @@ class _ThriftySplashScreenState extends State<ThriftySplashScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const ThriftyLogo(size: 84),
-            const SizedBox(height: 18),
-            Text(
-              'thrifty',
-              style: GoogleFonts.plusJakartaSans(
-                color: _forest,
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-                letterSpacing: -1.2,
-              ),
-            ),
-            const SizedBox(height: 6),
+            const ThriftyLogo(size: 132, useFullLogo: true),
+            const SizedBox(height: 8),
             Text(
               'good finds, close by',
               style: GoogleFonts.plusJakartaSans(color: _muted, fontSize: 13),
@@ -142,17 +132,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               padding: const EdgeInsets.fromLTRB(22, 12, 22, 0),
               child: Row(
                 children: [
-                  const ThriftyLogo(size: 38),
-                  const SizedBox(width: 9),
-                  Text(
-                    'thrifty',
-                    style: GoogleFonts.plusJakartaSans(
-                      color: _forest,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 19,
-                      letterSpacing: -0.6,
-                    ),
-                  ),
+                  const ThriftyLogo(size: 56, useFullLogo: true),
                   const Spacer(),
                   TextButton(
                     onPressed: _openLogin,

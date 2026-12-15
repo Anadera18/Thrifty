@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:thrifty/core/state/orders_provider.dart';
 import 'package:thrifty/features/orders/presentation/screens/orders_screen.dart';
 import 'package:thrifty/shared/widgets/app_network_image.dart';
+import 'package:thrifty/features/auth/presentation/widgets/thrifty_logo.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -306,25 +307,37 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     return Row(
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+          child: Row(
             children: [
-              Text(
-                'THRIFTY',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.2,
-                  color: _darkTeal,
-                ),
-              ),
-              const SizedBox(height: 2),
-              Text(
-                'Home',
-                style: GoogleFonts.plusJakartaSans(
-                  fontSize: 23,
-                  fontWeight: FontWeight.w800,
-                  color: _ink,
+              const ThriftyLogo(size: 38),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'THRIFTY',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: 1.1,
+                        color: _darkTeal,
+                      ),
+                    ),
+                    const SizedBox(height: 1),
+                    Text(
+                      'Home',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w800,
+                        color: _ink,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ],

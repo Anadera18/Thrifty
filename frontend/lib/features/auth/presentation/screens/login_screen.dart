@@ -175,17 +175,7 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildHeader() {
     return Column(
       children: [
-        const ThriftyLogo(size: 64),
-        const SizedBox(height: 10),
-        Text(
-          'THRIFTY',
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 22,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.4,
-            color: _ink,
-          ),
-        ),
+        const ThriftyLogo(size: 112, useFullLogo: true),
         const SizedBox(height: 6),
         SizedBox(
           width: 220,

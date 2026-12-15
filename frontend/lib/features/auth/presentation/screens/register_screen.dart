@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/services/supabase_auth_service.dart';
 import '../../../home/presentation/screens/location_onboarding_screen.dart';
+import '../widgets/thrifty_logo.dart';
 
 const _bg = Color(0xFFFBF9FF);
 const _ink = Color(0xFF111827);
@@ -170,6 +171,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget _buildHeader() {
     return Column(
       children: [
+        const ThriftyLogo(size: 92, useFullLogo: true),
+        const SizedBox(height: 6),
         Text(
           'Create account',
           style: GoogleFonts.plusJakartaSans(

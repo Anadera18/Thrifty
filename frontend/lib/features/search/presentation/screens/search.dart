@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:thrifty/features/product_detail/presentation/screens/product_detail.dart';
+import '../../../auth/presentation/widgets/thrifty_logo.dart';
 
 import '../../../../core/models/product_model.dart';
 import '../../../../core/services/location_service.dart';
@@ -81,7 +82,7 @@ class _FilterSearchScreenState extends State<FilterSearchScreen> {
         ),
         title: const Row(
           children: [
-            Icon(Icons.shopping_bag_outlined, color: _green),
+            ThriftyLogo(size: 28),
             SizedBox(width: 8),
             Text(
               'THRIFTY',

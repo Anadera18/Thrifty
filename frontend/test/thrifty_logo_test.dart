@@ -14,5 +14,16 @@ void main() {
 
     expect(find.byType(ThriftyLogo), findsOneWidget);
     expect(find.byType(Image), findsOneWidget);
+
+    await tester.pumpWidget(
+      const MaterialApp(
+        home: Scaffold(
+          body: ThriftyLogo(size: 64, useFullLogo: true),
+        ),
+      ),
+    );
+
+    expect(find.byType(ThriftyLogo), findsOneWidget);
+    expect(find.byType(Image), findsOneWidget);
   });
 }
