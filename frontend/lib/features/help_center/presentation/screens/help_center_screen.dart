@@ -233,41 +233,44 @@ class _HelpCenterScreenState extends State<HelpCenterScreen> {
     );
   }
 
-  Widget _faqTile(_Faq faq) => Container(
-    margin: const EdgeInsets.only(bottom: 8),
-    decoration: BoxDecoration(
+  Widget _faqTile(_Faq faq) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Material(
       color: _surface,
-      borderRadius: BorderRadius.circular(15),
-      border: Border.all(color: _line),
-    ),
-    child: Theme(
-      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
-      child: ExpansionTile(
-        tilePadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 1),
-        childrenPadding: const EdgeInsets.fromLTRB(13, 0, 13, 14),
-        iconColor: _teal,
-        collapsedIconColor: _muted,
-        title: Text(
-          faq.question,
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 12,
-            fontWeight: FontWeight.w700,
-            color: _ink,
-          ),
-        ),
-        children: [
-          Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              faq.answer,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 11,
-                height: 1.55,
-                color: _muted,
-              ),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(15),
+        side: const BorderSide(color: _line),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Theme(
+        data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+        child: ExpansionTile(
+          tilePadding: const EdgeInsets.symmetric(horizontal: 13, vertical: 1),
+          childrenPadding: const EdgeInsets.fromLTRB(13, 0, 13, 14),
+          iconColor: _teal,
+          collapsedIconColor: _muted,
+          title: Text(
+            faq.question,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: _ink,
             ),
           ),
-        ],
+          children: [
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                faq.answer,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 11,
+                  height: 1.55,
+                  color: _muted,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     ),
   );

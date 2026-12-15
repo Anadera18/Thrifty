@@ -9,7 +9,19 @@ final supabaseAuthServiceProvider = Provider<SupabaseAuthService>(
   (ref) => SupabaseAuthService(),
 );
 
+bool get _isSupabaseReady {
+  try {
+    Supabase.instance.client;
+    return true;
+  } catch (_) {
+    return false;
+  }
+}
+
 final authStateProvider = StreamProvider<AuthState>((ref) {
+  if (!_isSupabaseReady) {
+    return const Stream<AuthState>.empty();
+  }
   final controller = StreamController<AuthState>();
   final subscription = ref
       .read(supabaseAuthServiceProvider)
@@ -32,6 +44,7 @@ final authStateProvider = StreamProvider<AuthState>((ref) {
 });
 
 final currentSupabaseUserProvider = Provider<User?>((ref) {
+  if (!_isSupabaseReady) return null;
   final authState = ref.watch(authStateProvider);
   final service = ref.read(supabaseAuthServiceProvider);
 

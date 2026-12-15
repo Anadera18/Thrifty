@@ -163,12 +163,13 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     ),
   );
 
-  Widget _card(List<Widget> children) => Container(
-    decoration: BoxDecoration(
-      color: _surface,
+  Widget _card(List<Widget> children) => Material(
+    color: _surface,
+    shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: _line),
+      side: const BorderSide(color: _line),
     ),
+    clipBehavior: Clip.antiAlias,
     child: Column(children: children),
   );
 

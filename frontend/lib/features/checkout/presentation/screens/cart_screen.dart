@@ -125,14 +125,19 @@ class CartScreen extends ConsumerWidget {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Text(
-                              'Subtotal (${items.length} ${items.length == 1 ? 'item' : 'items'})',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 13,
-                                color: _muted,
-                                fontWeight: FontWeight.w600,
+                            Expanded(
+                              child: Text(
+                                'Subtotal (${items.length} ${items.length == 1 ? 'item' : 'items'})',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  color: _muted,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                             ),
+                            const SizedBox(width: 12),
                             Text(
                               'Rp ${formatter.format(total).replaceAll(',', '.')}',
                               style: GoogleFonts.plusJakartaSans(

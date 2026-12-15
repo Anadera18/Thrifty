@@ -356,16 +356,17 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
         : '${loc.radiusKm!.toInt()} km radius';
     final areaText = loc.hasLocation ? loc.label : 'Area not set';
 
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      decoration: BoxDecoration(
-        color: _surface,
+    return Material(
+      color: _surface,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: _line),
+        side: const BorderSide(color: _line),
       ),
-      child: Column(
-        children: [
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        child: Column(
+          children: [
           if (isSeller) ...[
             _MenuTile(
               icon: Icons.inventory_2_outlined,
@@ -437,6 +438,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             ).push(MaterialPageRoute(builder: (_) => const HelpCenterScreen())),
           ),
         ],
+      ),
       ),
     );
   }

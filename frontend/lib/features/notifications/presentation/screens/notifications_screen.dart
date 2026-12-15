@@ -125,20 +125,24 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
           child: Icon(icon, size: 18, color: _teal),
         ),
         const SizedBox(width: 9),
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(value, style: _titleStyle(17)),
-            Text(
-              label,
-              style: GoogleFonts.plusJakartaSans(
-                fontSize: 9,
-                fontWeight: FontWeight.w800,
-                letterSpacing: .5,
-                color: _muted,
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(value, style: _titleStyle(17)),
+              Text(
+                label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 9,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: .5,
+                  color: _muted,
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     ),

@@ -389,34 +389,37 @@ class _FilterScreenState extends ConsumerState<FilterScreen> {
     required Widget child,
     String? trailing,
   }) {
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: _surface,
+    return Material(
+      color: _surface,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: _line),
+        side: const BorderSide(color: _line),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(title, style: _titleStyle()),
-              const Spacer(),
-              if (trailing != null)
-                Text(
-                  trailing,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: _darkTeal,
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Text(title, style: _titleStyle()),
+                const Spacer(),
+                if (trailing != null)
+                  Text(
+                    trailing,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: _darkTeal,
+                    ),
                   ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          child,
-        ],
+              ],
+            ),
+            const SizedBox(height: 12),
+            child,
+          ],
+        ),
       ),
     );
   }
