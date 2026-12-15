@@ -194,8 +194,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                     ),
                     Text(
                       email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.plusJakartaSans(
-                        fontSize: 14,
+                        fontSize: 13,
                         color: _muted,
                       ),
                     ),
@@ -513,9 +515,11 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
           ],
           _MenuTile(
             icon: Icons.receipt_long_outlined,
-            title: 'My orders',
+            title: isSeller ? 'Seller orders & payments' : 'My orders',
             subtitle: orders.isEmpty
-                ? 'Track your local meetup purchases'
+                ? (isSeller
+                    ? 'Manage incoming payments & pickup status'
+                    : 'Track your local meetup purchases')
                 : '${orders.length} ${orders.length == 1 ? 'order' : 'orders'} in your history',
             onTap: () => Navigator.of(context).push(
               MaterialPageRoute(builder: (_) => const OrdersScreen()),

@@ -201,7 +201,7 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Your display name appears on your profile and seller listings. Account role cannot be changed after signup.',
+                          'Your display name appears on your profile and seller listings. Switch between Buyer and Seller mode anytime in Profile.',
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 11,
                             color: _muted,
@@ -234,12 +234,13 @@ class _EditProfileScreenState extends ConsumerState<EditProfileScreen> {
                   ),
                 ),
                 const SizedBox(height: 14),
-                Container(
-                  decoration: BoxDecoration(
-                    color: _surface,
+                Material(
+                  color: _surface,
+                  shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: _line),
+                    side: const BorderSide(color: _line),
                   ),
+                  clipBehavior: Clip.antiAlias,
                   child: ListTile(
                     leading: const CircleAvatar(
                       backgroundColor: _cyanSoft,
