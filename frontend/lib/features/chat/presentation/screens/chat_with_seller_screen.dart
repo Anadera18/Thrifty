@@ -1,9 +1,9 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/state/chat_provider.dart';
+import '../../../../shared/widgets/app_network_image.dart';
 import '../../../product_detail/presentation/screens/product_detail.dart';
 import '../../../profile/presentation/screens/seller_store_screen.dart';
 
@@ -232,15 +232,17 @@ class _ChatWithSellerScreenState extends ConsumerState<ChatWithSellerScreen> {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(11),
-                child: product.imageUrl != null && product.imageUrl!.isNotEmpty
-                    ? CachedNetworkImage(
-                        imageUrl: product.imageUrl!,
-                        width: 43,
-                        height: 43,
-                        fit: BoxFit.cover,
-                        errorWidget: (_, __, ___) => _thumbFallback(product),
-                      )
-                    : _thumbFallback(product),
+                child: SizedBox(
+                  width: 43,
+                  height: 43,
+                  child: product.imageUrl != null && product.imageUrl!.isNotEmpty
+                      ? AppNetworkImage(
+                          imageUrl: product.imageUrl!,
+                          fit: BoxFit.cover,
+                          fallback: _thumbFallback(product),
+                        )
+                      : _thumbFallback(product),
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(

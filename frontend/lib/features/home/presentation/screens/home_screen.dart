@@ -1226,7 +1226,9 @@ class _ProductCard extends StatelessWidget {
                         const SizedBox(width: 2),
                         Expanded(
                           child: Text(
-                            product.rating,
+                            product.rating.toLowerCase().contains('no review')
+                                ? 'New'
+                                : product.rating,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.right,

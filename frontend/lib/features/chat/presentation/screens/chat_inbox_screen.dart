@@ -1,9 +1,9 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/state/chat_provider.dart';
+import '../../../../shared/widgets/app_network_image.dart';
 import '../../../orders/presentation/screens/orders_screen.dart';
 import 'chat_with_seller_screen.dart';
 
@@ -293,12 +293,14 @@ class _ThreadCard extends ConsumerWidget {
                   thread.product.imageUrl!.isNotEmpty)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(10),
-                  child: CachedNetworkImage(
-                    imageUrl: thread.product.imageUrl!,
+                  child: SizedBox(
                     width: 46,
                     height: 50,
-                    fit: BoxFit.cover,
-                    errorWidget: (_, __, ___) => _thumbFallback(),
+                    child: AppNetworkImage(
+                      imageUrl: thread.product.imageUrl!,
+                      fit: BoxFit.cover,
+                      fallback: _thumbFallback(),
+                    ),
                   ),
                 )
               else

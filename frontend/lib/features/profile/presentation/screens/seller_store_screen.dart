@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,6 +6,7 @@ import '../../../../core/models/product_model.dart';
 import '../../../../core/services/location_service.dart';
 import '../../../../core/services/supabase_product_service.dart';
 import '../../../../core/state/user_location_provider.dart';
+import '../../../../shared/widgets/app_network_image.dart';
 import '../../../product_detail/presentation/screens/product_detail.dart';
 
 const _bg = Color(0xFFFBF9FF);
@@ -263,10 +263,10 @@ class _SellerStoreScreenState extends ConsumerState<SellerStoreScreen> {
                               fit: StackFit.expand,
                               children: [
                                 if (item.imageUrls.isNotEmpty)
-                                  CachedNetworkImage(
+                                  AppNetworkImage(
                                     imageUrl: item.imageUrls.first,
                                     fit: BoxFit.cover,
-                                    errorWidget: (_, __, ___) => _placeholder(),
+                                    fallback: _placeholder(),
                                   )
                                 else
                                   _placeholder(),

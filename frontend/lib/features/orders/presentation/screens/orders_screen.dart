@@ -346,117 +346,184 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                 children: [
                   if (order.status == OrderStatus.pendingMeetup) ...[
                     Expanded(
-                      child: FilledButton(
-                        onPressed: () {
-                          ref
-                              .read(ordersProvider.notifier)
-                              .updateStatus(order.id, OrderStatus.readyForPickup);
-                          ref.read(notificationsProvider.notifier).add(
-                            title: 'Order ${order.id} processed',
-                            message:
-                                '${order.items.isNotEmpty ? order.items.first.name : 'Order item'} is ready for pickup (${order.paymentMethod}).',
-                            category: AppNotificationCategory.order,
-                          );
-                        },
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _darkTeal,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        height: 42,
+                        child: FilledButton(
+                          onPressed: () {
+                            ref
+                                .read(ordersProvider.notifier)
+                                .updateStatus(order.id, OrderStatus.readyForPickup);
+                            ref.read(notificationsProvider.notifier).add(
+                              title: 'Order ${order.id} processed',
+                              message:
+                                  '${order.items.isNotEmpty ? order.items.first.name : 'Order item'} is ready for pickup (${order.paymentMethod}).',
+                              category: AppNotificationCategory.order,
+                            );
+                          },
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _darkTeal,
+                            padding: const EdgeInsets.symmetric(horizontal: 10),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          child: const FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text('Mark Processed', maxLines: 1),
                           ),
                         ),
-                        child: const Text('Mark Processed'),
                       ),
                     ),
                     const SizedBox(width: 8),
                   ],
                   Expanded(
-                    child: FilledButton(
-                      onPressed: () {
-                        ref
-                            .read(ordersProvider.notifier)
-                            .updateStatus(order.id, OrderStatus.completed);
-                        ref.read(notificationsProvider.notifier).add(
-                          title: 'Payment confirmed · ${order.id}',
-                          message:
-                              '${_rupiah(order.subtotal)} settled via ${order.paymentMethod}. Order completed.',
-                          category: AppNotificationCategory.order,
-                        );
-                      },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _green,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                    child: SizedBox(
+                      height: 42,
+                      child: FilledButton(
+                        onPressed: () {
+                          ref
+                              .read(ordersProvider.notifier)
+                              .updateStatus(order.id, OrderStatus.completed);
+                          ref.read(notificationsProvider.notifier).add(
+                            title: 'Payment confirmed · ${order.id}',
+                            message:
+                                '${_rupiah(order.subtotal)} settled via ${order.paymentMethod}. Order completed.',
+                            category: AppNotificationCategory.order,
+                          );
+                        },
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _green,
+                          padding: const EdgeInsets.symmetric(horizontal: 10),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        child: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('Confirm Payment', maxLines: 1),
                         ),
                       ),
-                      child: const Text('Confirm Payment'),
                     ),
                   ),
                 ],
               )
             else
-              Row(
+              Column(
                 children: [
-                  if (first != null)
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () {
-                          Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => ChatWithSellerScreen(
-                                product: ProductDetailsData.fromModel(first),
+                  Row(
+                    children: [
+                      if (first != null)
+                        Expanded(
+                          child: SizedBox(
+                            height: 42,
+                            child: OutlinedButton.icon(
+                              onPressed: () {
+                                Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => ChatWithSellerScreen(
+                                      product: ProductDetailsData.fromModel(first),
+                                    ),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(
+                                Icons.chat_bubble_outline_rounded,
+                                size: 16,
+                                color: _darkTeal,
+                              ),
+                              label: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('Chat Seller', maxLines: 1),
+                              ),
+                              style: OutlinedButton.styleFrom(
+                                foregroundColor: _darkTeal,
+                                padding:
+                                    const EdgeInsets.symmetric(horizontal: 10),
+                                side: const BorderSide(color: _line),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
                             ),
-                          );
-                        },
-                        style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: _line),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
                           ),
                         ),
-                        child: const Text('Chat Seller'),
+                      if (first != null) const SizedBox(width: 8),
+                      Expanded(
+                        child: SizedBox(
+                          height: 42,
+                          child: FilledButton.icon(
+                            onPressed: () {
+                              ref
+                                  .read(ordersProvider.notifier)
+                                  .updateStatus(order.id, OrderStatus.completed);
+                              ref.read(notificationsProvider.notifier).add(
+                                title: 'Order ${order.id} completed',
+                                message:
+                                    'Thanks for confirming meetup pickup for ${order.items.isNotEmpty ? order.items.first.name : 'your order'}.',
+                                category: AppNotificationCategory.order,
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.check_circle_outline_rounded,
+                              size: 16,
+                            ),
+                            label: const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text('Mark Received', maxLines: 1),
+                            ),
+                            style: FilledButton.styleFrom(
+                              backgroundColor: _green,
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 10),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                        ),
                       ),
-                    ),
-                  if (first != null) const SizedBox(width: 8),
-                  Expanded(
-                    child: FilledButton(
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 36,
+                    child: OutlinedButton.icon(
                       onPressed: () {
                         ref
                             .read(ordersProvider.notifier)
-                            .updateStatus(order.id, OrderStatus.completed);
+                            .updateStatus(order.id, OrderStatus.cancelled);
                         ref.read(notificationsProvider.notifier).add(
-                          title: 'Order ${order.id} completed',
+                          title: 'Order ${order.id} cancelled',
                           message:
-                              'Thanks for confirming meetup pickup for ${order.items.isNotEmpty ? order.items.first.name : 'your order'}.',
+                              'This reservation has been moved to your order history.',
                           category: AppNotificationCategory.order,
                         );
                       },
-                      style: FilledButton.styleFrom(
-                        backgroundColor: _green,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                      icon: const Icon(
+                        Icons.close_rounded,
+                        size: 15,
+                        color: Color(0xFFB91C1C),
+                      ),
+                      label: Text(
+                        'Cancel Order',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFFB91C1C),
                         ),
                       ),
-                      child: const Text('Mark Received'),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFFF8F8),
+                        side: const BorderSide(color: Color(0xFFF3D4D4)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                      ),
                     ),
                   ),
-                const SizedBox(width: 6),
-                IconButton(
-                  tooltip: 'Cancel order',
-                  onPressed: () {
-                    ref
-                        .read(ordersProvider.notifier)
-                        .updateStatus(order.id, OrderStatus.cancelled);
-                    ref.read(notificationsProvider.notifier).add(
-                      title: 'Order ${order.id} cancelled',
-                      message: 'This reservation has been moved to your order history.',
-                      category: AppNotificationCategory.order,
-                    );
-                  },
-                  icon: const Icon(Icons.close_rounded, color: Color(0xFFB91C1C)),
-                ),
-              ],
-            ),
+                ],
+              ),
           ],
         ],
       ),

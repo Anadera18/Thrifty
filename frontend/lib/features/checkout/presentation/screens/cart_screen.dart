@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -6,6 +5,7 @@ import 'package:intl/intl.dart';
 
 import '../../../../core/models/product_model.dart';
 import '../../../../core/state/cart_provider.dart';
+import '../../../../shared/widgets/app_network_image.dart';
 import '../../../product_detail/presentation/screens/product_detail.dart';
 import 'checkout_screen.dart';
 
@@ -226,31 +226,29 @@ class _CartItemCard extends ConsumerWidget {
             children: [
               ClipRRect(
                 borderRadius: BorderRadius.circular(10),
-                child: thumbUrl == null
-                    ? Container(
-                        width: 62,
-                        height: 68,
-                        color: const Color(0xFFD9E8EA),
-                        child: const Icon(
-                          Icons.checkroom_rounded,
-                          color: _darkTeal,
-                        ),
-                      )
-                    : CachedNetworkImage(
-                        imageUrl: thumbUrl,
-                        width: 62,
-                        height: 68,
-                        fit: BoxFit.cover,
-                        errorWidget: (_, __, ___) => Container(
-                          width: 62,
-                          height: 68,
+                child: SizedBox(
+                  width: 62,
+                  height: 68,
+                  child: thumbUrl == null
+                      ? Container(
                           color: const Color(0xFFD9E8EA),
                           child: const Icon(
                             Icons.checkroom_rounded,
                             color: _darkTeal,
                           ),
+                        )
+                      : AppNetworkImage(
+                          imageUrl: thumbUrl,
+                          fit: BoxFit.cover,
+                          fallback: Container(
+                            color: const Color(0xFFD9E8EA),
+                            child: const Icon(
+                              Icons.checkroom_rounded,
+                              color: _darkTeal,
+                            ),
+                          ),
                         ),
-                      ),
+                ),
               ),
               const SizedBox(width: 12),
               Expanded(

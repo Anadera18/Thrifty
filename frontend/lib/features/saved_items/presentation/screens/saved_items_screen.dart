@@ -1,9 +1,9 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../../../../core/state/cart_provider.dart';
+import '../../../../shared/widgets/app_network_image.dart';
 import '../../../checkout/presentation/screens/cart_screen.dart';
 import '../../../product_detail/presentation/screens/product_detail.dart';
 
@@ -99,16 +99,18 @@ class SavedItemsScreen extends ConsumerWidget {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: product.imageUrl != null &&
-                          product.imageUrl!.isNotEmpty
-                      ? CachedNetworkImage(
-                          imageUrl: product.imageUrl!,
-                          width: 70,
-                          height: 78,
-                          fit: BoxFit.cover,
-                          errorWidget: (_, __, ___) => _thumbFallback(product),
-                        )
-                      : _thumbFallback(product),
+                  child: SizedBox(
+                    width: 70,
+                    height: 78,
+                    child: product.imageUrl != null &&
+                            product.imageUrl!.isNotEmpty
+                        ? AppNetworkImage(
+                            imageUrl: product.imageUrl!,
+                            fit: BoxFit.cover,
+                            fallback: _thumbFallback(product),
+                          )
+                        : _thumbFallback(product),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
