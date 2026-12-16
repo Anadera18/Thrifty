@@ -10,6 +10,7 @@ import '../../../../core/state/user_location_provider.dart';
 import '../../../../shared/widgets/osm_location_picker_sheet.dart';
 import '../../../auth/presentation/providers/auth_state_providers.dart';
 import '../../../orders/presentation/screens/order_confirmation_screen.dart';
+import '../widgets/qris_payment_sheet.dart';
 
 const _bg = Color(0xFFFBF9FF);
 const _surface = Colors.white;
@@ -128,7 +129,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               children: [
                 _paymentOption(
                   'QRIS',
-                  'Scan to pay with your e-wallet or bank app',
+                  'Instant QRIS demo code · Scan & confirm payment',
                   Icons.qr_code_2_rounded,
                 ),
                 const Divider(height: 1, color: _line),
@@ -227,7 +228,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
                     ),
                   ),
                   child: Text(
-                    _placingOrder ? 'Placing order…' : 'Place order',
+                    _placingOrder
+                        ? 'Placing order…'
+                        : (_paymentMethod == 'QRIS'
+                            ? 'Pay with QRIS'
+                            : 'Place order'),
                     style: _bodyStyle(
                       12,
                       color: Colors.white,
@@ -439,8 +444,23 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   Future<void> _placeOrder() async {
-    setState(() => _placingOrder = true);
     final buyer = _resolvedBuyerName();
+    if (_paymentMethod == 'QRIS') {
+      final firstSeller = widget.items.isNotEmpty
+          ? widget.items.first.sellerName.trim()
+          : '';
+      final merchant = widget.items.length == 1 && firstSeller.isNotEmpty
+          ? 'Thrifty · $firstSeller'
+          : 'Thrifty Preloved';
+      final paid = await QrisPaymentSheet.show(
+        context,
+        amount: widget.subtotal,
+        buyerName: buyer,
+        merchantName: merchant,
+      );
+      if (paid != true || !mounted) return;
+    }
+    setState(() => _placingOrder = true);
     final pickup = _resolvedPickupArea();
     final order = await ref.read(ordersProvider.notifier).placeOrder(
           items: widget.items,
