@@ -218,6 +218,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Pending Meetup'), findsOneWidget);
+      expect(find.text('Chat Seller'), findsOneWidget);
+      expect(find.text('Cancel Order'), findsOneWidget);
       await tester.tap(find.text('Mark Received'));
       await tester.pumpAndSettle();
 
@@ -307,6 +309,44 @@ void main() {
       expect(container.read(appSettingsProvider).pushNotifications, isFalse);
     });
 
+    testWidgets('CheckoutScreen cancelling QRIS sheet keeps cart intact', (
+      tester,
+    ) async {
+      _setPhoneViewport(tester);
+      final container = ProviderContainer();
+      addTearDown(container.dispose);
+
+      final item = _product(id: 'chk-cancel', price: 120000);
+      container.read(cartProvider.notifier).add(item);
+
+      await tester.pumpWidget(
+        UncontrolledProviderScope(
+          container: container,
+          child: MaterialApp(
+            home: CheckoutScreen(
+              items: [item],
+              subtotal: 120000,
+              itemCount: 1,
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('Pay with QRIS'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('QRIS Payment'), findsOneWidget);
+      expect(find.text('Confirm Paid (Demo)'), findsOneWidget);
+
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('QRIS Payment'), findsNothing);
+      expect(container.read(cartProvider).length, 1);
+      expect(container.read(ordersProvider), isEmpty);
+    });
+
     testWidgets('CheckoutScreen places order and opens OrderConfirmationScreen', (
       tester,
     ) async {
@@ -331,7 +371,11 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Place order'));
+      await tester.tap(find.text('Pay with QRIS'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('QRIS Payment'), findsOneWidget);
+      await tester.tap(find.text('Confirm Paid (Demo)'));
       await tester.pumpAndSettle();
 
       expect(find.text('Order Confirmed'), findsOneWidget);
