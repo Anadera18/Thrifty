@@ -572,7 +572,10 @@ class _NearbyMapScreenState extends State<NearbyMapScreen> {
                                 const SizedBox(width: 3),
                                 Expanded(
                                   child: Text(
-                                    '${_selectedProduct!.pickupLocation} • ${_selectedProduct!.distance}',
+                                    _selectedProduct!.distance
+                                            .startsWith('Location not set')
+                                        ? _selectedProduct!.pickupLocation
+                                        : '${_selectedProduct!.pickupLocation} • ${_selectedProduct!.distance}',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: GoogleFonts.plusJakartaSans(
