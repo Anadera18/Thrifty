@@ -805,8 +805,8 @@ void main() {
         final container = ProviderContainer(
           overrides: [
             authStateProvider.overrideWithValue(
-              AsyncValue.data(
-                const AuthState(
+              const AsyncValue.data(
+                AuthState(
                   AuthChangeEvent.passwordRecovery,
                   null,
                 ),
