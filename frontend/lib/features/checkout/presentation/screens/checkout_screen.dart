@@ -477,9 +477,9 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       ref.read(cartProvider.notifier).clear();
     }
     ref.read(notificationsProvider.notifier).add(
-          title: 'Payment ($_paymentMethod) · Order ${order.id}',
+          title: 'Pending Transaction · Order ${order.id}',
           message:
-              '${widget.itemCount} item(s) confirmed via $_paymentMethod for meetup at $pickup. Ready for seller processing.',
+              'Pembayaran $_paymentMethod untuk ${widget.itemCount} item di $pickup diterima. Menunggu konfirmasi pertemuan seller & penerimaan produk oleh buyer.',
           category: AppNotificationCategory.order,
         );
     if (!mounted) return;

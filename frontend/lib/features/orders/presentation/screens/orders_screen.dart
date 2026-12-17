@@ -4,6 +4,7 @@ import 'package:thrifty/shared/widgets/app_network_image.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../../../../core/state/chat_provider.dart';
 import '../../../../core/state/notifications_provider.dart';
 import '../../../../core/state/orders_provider.dart';
 import '../../../chat/presentation/screens/chat_with_seller_screen.dart';
@@ -311,14 +312,21 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                                   order.status == OrderStatus.cancelled
                                       ? 'Order cancelled'
                                       : order.status == OrderStatus.completed
-                                          ? 'Payment confirmed (${order.paymentMethod})'
-                                          : order.status == OrderStatus.readyForPickup
-                                              ? 'Processed · Ready for pickup'
-                                              : order.paymentMethod
-                                                      .toLowerCase()
-                                                      .contains('cash')
-                                                  ? 'Meetup payment (COD) · Needs processing'
-                                                  : 'Payment received via ${order.paymentMethod}',
+                                          ? 'Transaksi selesai (${order.paymentMethod})'
+                                          : order.sellerConfirmed &&
+                                                  !order.buyerConfirmed
+                                              ? 'Pending Transaction · Menunggu konfirmasi buyer'
+                                              : order.buyerConfirmed &&
+                                                      !order.sellerConfirmed
+                                                  ? 'Pending Transaction · Buyer sudah terima, tunggu konfirmasi seller'
+                                                  : order.status ==
+                                                          OrderStatus.readyForPickup
+                                                      ? 'Processed · Menunggu konfirmasi transaksi'
+                                                      : order.paymentMethod
+                                                              .toLowerCase()
+                                                              .contains('cash')
+                                                          ? 'Pending Transaction (COD) · Perlu diproses'
+                                                          : 'Pending Transaction · Dibayar via ${order.paymentMethod}',
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: GoogleFonts.plusJakartaSans(
@@ -342,77 +350,128 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
           if (order.isActive) ...[
             const SizedBox(height: 12),
             if (ref.watch(currentSupabaseRoleProvider) == 'seller')
-              Row(
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  if (order.status == OrderStatus.pendingMeetup) ...[
-                    Expanded(
-                      child: SizedBox(
-                        height: 42,
-                        child: FilledButton(
-                          onPressed: () {
-                            ref
-                                .read(ordersProvider.notifier)
-                                .updateStatus(order.id, OrderStatus.readyForPickup);
-                            ref.read(notificationsProvider.notifier).add(
-                              title: 'Order ${order.id} processed',
-                              message:
-                                  '${order.items.isNotEmpty ? order.items.first.name : 'Order item'} is ready for pickup (${order.paymentMethod}).',
-                              category: AppNotificationCategory.order,
-                            );
-                          },
-                          style: FilledButton.styleFrom(
-                            backgroundColor: _darkTeal,
-                            padding: const EdgeInsets.symmetric(horizontal: 10),
-                            shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(12),
+                  if (order.sellerConfirmed && !order.buyerConfirmed)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFFF8E8),
+                        borderRadius: BorderRadius.circular(10),
+                        border: Border.all(color: const Color(0xFFF3DEAE)),
+                      ),
+                      child: Text(
+                        'Pending Transaction: Kamu sudah mengonfirmasi pertemuan & transaksi. Menunggu buyer mengonfirmasi penerimaan produk.',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          color: const Color(0xFF775719),
+                        ),
+                      ),
+                    ),
+                  Row(
+                    children: [
+                      if (order.status == OrderStatus.pendingMeetup) ...[
+                        Expanded(
+                          child: SizedBox(
+                            height: 42,
+                            child: FilledButton(
+                              onPressed: () {
+                                ref
+                                    .read(ordersProvider.notifier)
+                                    .updateStatus(
+                                      order.id,
+                                      OrderStatus.readyForPickup,
+                                    );
+                                ref.read(notificationsProvider.notifier).add(
+                                  title: 'Order ${order.id} processed',
+                                  message:
+                                      '${order.items.isNotEmpty ? order.items.first.name : 'Order item'} is ready for pickup (${order.paymentMethod}).',
+                                  category: AppNotificationCategory.order,
+                                );
+                              },
+                              style: FilledButton.styleFrom(
+                                backgroundColor: _darkTeal,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text('Mark Processed', maxLines: 1),
+                              ),
                             ),
                           ),
-                          child: const FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text('Mark Processed', maxLines: 1),
+                        ),
+                        const SizedBox(width: 8),
+                      ],
+                      if (!order.sellerConfirmed)
+                        Expanded(
+                          child: SizedBox(
+                            height: 42,
+                            child: FilledButton(
+                              onPressed: () =>
+                                  _promptSellerConfirm(context, ref, order),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: _green,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                              ),
+                              child: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'Konfirmasi Transaksi',
+                                  maxLines: 1,
+                                ),
+                              ),
+                            ),
                           ),
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                  ],
-                  Expanded(
-                    child: SizedBox(
-                      height: 42,
-                      child: FilledButton(
-                        onPressed: () {
-                          ref
-                              .read(ordersProvider.notifier)
-                              .updateStatus(order.id, OrderStatus.completed);
-                          ref.read(notificationsProvider.notifier).add(
-                            title: 'Payment confirmed · ${order.id}',
-                            message:
-                                '${_rupiah(order.subtotal)} settled via ${order.paymentMethod}. Order completed.',
-                            category: AppNotificationCategory.order,
-                          );
-                        },
-                        style: FilledButton.styleFrom(
-                          backgroundColor: _green,
-                          padding: const EdgeInsets.symmetric(horizontal: 10),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                        ),
-                        child: const FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text('Confirm Payment', maxLines: 1),
-                        ),
-                      ),
-                    ),
+                    ],
                   ),
                 ],
               )
             else
               Column(
                 children: [
+                  Container(
+                    width: double.infinity,
+                    margin: const EdgeInsets.only(bottom: 10),
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFF8E8),
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: const Color(0xFFF3DEAE)),
+                    ),
+                    child: Text(
+                      order.buyerConfirmed && !order.sellerConfirmed
+                          ? 'Pending Transaction: Kamu sudah konfirmasi produk diterima. Menunggu seller mengonfirmasi pertemuan & transaksi.'
+                          : order.sellerConfirmed && !order.buyerConfirmed
+                              ? 'Seller sudah mengonfirmasi pertemuan & transaksi. Segera tekan Selesaikan Transaksi jika kamu memang sudah menerima produk.'
+                              : 'Tolong lakukan transaksi dan beritahu kalau sudah bayar, serta segera tekan Selesaikan Transaksi jika memang sudah menerima produk.',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 11,
+                        height: 1.35,
+                        fontWeight: FontWeight.w600,
+                        color: const Color(0xFF775719),
+                      ),
+                    ),
+                  ),
                   Row(
                     children: [
-                      if (first != null)
+                      if (first != null &&
+                          !ref.read(chatInboxProvider.notifier).isOwnProduct(
+                                ProductDetailsData.fromModel(first),
+                              ))
                         Expanded(
                           child: SizedBox(
                             height: 42,
@@ -421,7 +480,8 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                                 Navigator.of(context).push(
                                   MaterialPageRoute(
                                     builder: (_) => ChatWithSellerScreen(
-                                      product: ProductDetailsData.fromModel(first),
+                                      product:
+                                          ProductDetailsData.fromModel(first),
                                     ),
                                   ),
                                 );
@@ -437,8 +497,9 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                               ),
                               style: OutlinedButton.styleFrom(
                                 foregroundColor: _darkTeal,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 10),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
                                 side: const BorderSide(color: _line),
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(12),
@@ -447,41 +508,41 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
                             ),
                           ),
                         ),
-                      if (first != null) const SizedBox(width: 8),
-                      Expanded(
-                        child: SizedBox(
-                          height: 42,
-                          child: FilledButton.icon(
-                            onPressed: () {
-                              ref
-                                  .read(ordersProvider.notifier)
-                                  .updateStatus(order.id, OrderStatus.completed);
-                              ref.read(notificationsProvider.notifier).add(
-                                title: 'Order ${order.id} completed',
-                                message:
-                                    'Thanks for confirming meetup pickup for ${order.items.isNotEmpty ? order.items.first.name : 'your order'}.',
-                                category: AppNotificationCategory.order,
-                              );
-                            },
-                            icon: const Icon(
-                              Icons.check_circle_outline_rounded,
-                              size: 16,
-                            ),
-                            label: const FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text('Mark Received', maxLines: 1),
-                            ),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: _green,
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 10),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(12),
+                      if (first != null &&
+                          !ref.read(chatInboxProvider.notifier).isOwnProduct(
+                                ProductDetailsData.fromModel(first),
+                              ))
+                        const SizedBox(width: 8),
+                      if (!order.buyerConfirmed)
+                        Expanded(
+                          child: SizedBox(
+                            height: 42,
+                            child: FilledButton.icon(
+                              onPressed: () =>
+                                  _promptBuyerConfirm(context, ref, order),
+                              icon: const Icon(
+                                Icons.check_circle_outline_rounded,
+                                size: 16,
+                              ),
+                              label: const FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  'Selesaikan Transaksi',
+                                  maxLines: 1,
+                                ),
+                              ),
+                              style: FilledButton.styleFrom(
+                                backgroundColor: _green,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -528,6 +589,104 @@ class _OrdersScreenState extends ConsumerState<OrdersScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _promptSellerConfirm(
+    BuildContext context,
+    WidgetRef ref,
+    OrderRecord order,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Konfirmasi Pertemuan & Transaksi'),
+        content: const Text(
+          'Apakah kamu sudah menemui pelanggan dan melakukan transaksi?',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Belum'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: _green),
+            child: const Text('Iya, Sudah'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == null) return;
+    final updated = await ref
+        .read(ordersProvider.notifier)
+        .confirmSellerMeetup(order.id, confirmed: confirmed);
+    if (confirmed) {
+      final done = updated?.status == OrderStatus.completed;
+      ref.read(notificationsProvider.notifier).add(
+        title: done
+            ? 'Transaksi Selesai · ${order.id}'
+            : 'Pending Transaction · ${order.id}',
+        message: done
+            ? 'Pertemuan dan penerimaan produk telah dikonfirmasi kedua pihak. Transaksi selesai.'
+            : 'Seller sudah konfirmasi pertemuan & transaksi. Menunggu buyer menekan Selesaikan Transaksi.',
+        category: AppNotificationCategory.order,
+      );
+    } else {
+      ref.read(notificationsProvider.notifier).add(
+        title: 'Pending Transaction · ${order.id}',
+        message:
+            'Transaksi belum selesai. Silakan temui pelanggan dan lakukan transaksi terlebih dahulu.',
+        category: AppNotificationCategory.order,
+      );
+    }
+  }
+
+  Future<void> _promptBuyerConfirm(
+    BuildContext context,
+    WidgetRef ref,
+    OrderRecord order,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Approval Penerimaan Produk'),
+        content: const Text('Apakah kamu sudah menerima produknya?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            child: const Text('Belum'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: _green),
+            child: const Text('Iya, Sudah Terima'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed == null) return;
+    final updated = await ref
+        .read(ordersProvider.notifier)
+        .confirmBuyerReceived(order.id, confirmed: confirmed);
+    if (confirmed) {
+      final done = updated?.status == OrderStatus.completed;
+      ref.read(notificationsProvider.notifier).add(
+        title: done
+            ? 'Transaksi Selesai · ${order.id}'
+            : 'Pending Transaction · ${order.id}',
+        message: done
+            ? 'Produk diterima dan seller sudah konfirmasi pertemuan. Transaksi Order ${order.id} selesai!'
+            : 'Kamu sudah konfirmasi menerima produk. Menunggu konfirmasi pertemuan & transaksi dari seller.',
+        category: AppNotificationCategory.order,
+      );
+    } else {
+      ref.read(notificationsProvider.notifier).add(
+        title: 'Pending Transaction · ${order.id}',
+        message:
+            'Tolong lakukan transaksi dan beritahu kalau sudah bayar, serta segera selesaikan transaksi jika produk sudah diterima.',
+        category: AppNotificationCategory.order,
+      );
+    }
   }
 
   Widget _thumbFallback() => Container(

@@ -221,12 +221,50 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Pending Meetup'), findsOneWidget);
+      expect(
+        find.textContaining('Tolong lakukan transaksi dan beritahu kalau sudah bayar'),
+        findsOneWidget,
+      );
       expect(find.text('Chat Seller'), findsOneWidget);
       expect(find.text('Cancel Order'), findsOneWidget);
-      await tester.tap(find.text('Mark Received'));
+
+      // Buyer taps "Belum" first -> remains active with Pending Transaction notification
+      await tester.tap(find.text('Selesaikan Transaksi'));
+      await tester.pumpAndSettle();
+      expect(find.text('Apakah kamu sudah menerima produknya?'), findsOneWidget);
+      await tester.tap(find.text('Belum'));
+      await tester.pumpAndSettle();
+      expect(container.read(ordersProvider).first.status, OrderStatus.pendingMeetup);
+
+      // Buyer confirms product received -> still active waiting for seller
+      await tester.tap(find.text('Selesaikan Transaksi'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Iya, Sudah Terima'));
+      await tester.pumpAndSettle();
+      expect(container.read(ordersProvider).first.buyerConfirmed, isTrue);
+      expect(container.read(ordersProvider).first.status, OrderStatus.readyForPickup);
+
+      // Seller confirms meetup & transaction -> now Completed and moves to History
+      await container
+          .read(accountModeOverrideProvider.notifier)
+          .switchMode('seller');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Konfirmasi Transaksi'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Apakah kamu sudah menemui pelanggan dan melakukan transaksi?'),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('Iya, Sudah'));
       await tester.pumpAndSettle();
 
+      expect(container.read(ordersProvider).first.sellerConfirmed, isTrue);
       expect(container.read(ordersProvider).first.status, OrderStatus.completed);
+      expect(
+        container.read(notificationsProvider).any((n) => n.title.startsWith('Transaksi Selesai')),
+        isTrue,
+      );
+
       await tester.tap(find.textContaining('History'));
       await tester.pumpAndSettle();
 
@@ -553,7 +591,10 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('Seller Orders & Payments'), findsOneWidget);
-        expect(find.text('Payment received via QRIS'), findsOneWidget);
+        expect(
+          find.text('Pending Transaction · Dibayar via QRIS'),
+          findsOneWidget,
+        );
         expect(find.text('Mark Processed'), findsOneWidget);
 
         await tester.tap(find.text('Mark Processed'));
@@ -563,7 +604,10 @@ void main() {
           container.read(ordersProvider).first.status,
           OrderStatus.readyForPickup,
         );
-        expect(find.text('Processed · Ready for pickup'), findsOneWidget);
+        expect(
+          find.text('Processed · Menunggu konfirmasi transaksi'),
+          findsOneWidget,
+        );
         expect(find.text('Order ${order.id} processed'), findsOneWidget);
 
         await tester.pump(const Duration(seconds: 5));

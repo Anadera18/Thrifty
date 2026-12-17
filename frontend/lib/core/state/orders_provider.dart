@@ -33,6 +33,8 @@ class OrderRecord {
     required this.pickupNotes,
     required this.status,
     required this.createdAt,
+    this.sellerConfirmed = false,
+    this.buyerConfirmed = false,
   });
 
   final String id;
@@ -44,12 +46,20 @@ class OrderRecord {
   final String pickupNotes;
   final OrderStatus status;
   final DateTime createdAt;
+  final bool sellerConfirmed;
+  final bool buyerConfirmed;
 
   bool get isActive =>
       status == OrderStatus.pendingMeetup ||
       status == OrderStatus.readyForPickup;
 
-  OrderRecord copyWith({OrderStatus? status}) => OrderRecord(
+  bool get isFullyConfirmed => sellerConfirmed && buyerConfirmed;
+
+  OrderRecord copyWith({
+    OrderStatus? status,
+    bool? sellerConfirmed,
+    bool? buyerConfirmed,
+  }) => OrderRecord(
     id: id,
     items: items,
     subtotal: subtotal,
@@ -59,6 +69,8 @@ class OrderRecord {
     pickupNotes: pickupNotes,
     status: status ?? this.status,
     createdAt: createdAt,
+    sellerConfirmed: sellerConfirmed ?? this.sellerConfirmed,
+    buyerConfirmed: buyerConfirmed ?? this.buyerConfirmed,
   );
 }
 
@@ -105,6 +117,8 @@ class OrdersNotifier extends Notifier<List<OrderRecord>> {
           'pickup_location': pickupLocation,
           'pickup_notes': pickupNotes,
           'status': record.status.label,
+          'seller_confirmed': false,
+          'buyer_confirmed': false,
         });
       }
     } catch (_) {
@@ -115,16 +129,102 @@ class OrdersNotifier extends Notifier<List<OrderRecord>> {
     return record;
   }
 
+  Future<OrderRecord?> confirmSellerMeetup(
+    String orderId, {
+    required bool confirmed,
+  }) async {
+    OrderRecord? updated;
+    state = List.unmodifiable(
+      state.map((o) {
+        if (o.id != orderId) return o;
+        final nextSeller = confirmed;
+        final nextStatus = (nextSeller && o.buyerConfirmed)
+            ? OrderStatus.completed
+            : (nextSeller
+                ? OrderStatus.readyForPickup
+                : OrderStatus.pendingMeetup);
+        updated = o.copyWith(
+          sellerConfirmed: nextSeller,
+          status: nextStatus,
+        );
+        return updated!;
+      }),
+    );
+    if (updated != null) {
+      await _syncOrderConfirmation(updated!);
+    }
+    return updated;
+  }
+
+  Future<OrderRecord?> confirmBuyerReceived(
+    String orderId, {
+    required bool confirmed,
+  }) async {
+    OrderRecord? updated;
+    state = List.unmodifiable(
+      state.map((o) {
+        if (o.id != orderId) return o;
+        final nextBuyer = confirmed;
+        final nextStatus = (o.sellerConfirmed && nextBuyer)
+            ? OrderStatus.completed
+            : (o.sellerConfirmed || nextBuyer
+                ? OrderStatus.readyForPickup
+                : OrderStatus.pendingMeetup);
+        updated = o.copyWith(
+          buyerConfirmed: nextBuyer,
+          status: nextStatus,
+        );
+        return updated!;
+      }),
+    );
+    if (updated != null) {
+      await _syncOrderConfirmation(updated!);
+    }
+    return updated;
+  }
+
+  Future<void> _syncOrderConfirmation(OrderRecord order) async {
+    try {
+      final client = Supabase.instance.client;
+      if (client.auth.currentUser != null) {
+        await client
+            .from('orders')
+            .update({
+              'status': order.status.label,
+              'seller_confirmed': order.sellerConfirmed,
+              'buyer_confirmed': order.buyerConfirmed,
+            })
+            .eq('order_code', order.id);
+      }
+    } catch (_) {}
+  }
+
   Future<void> updateStatus(String orderId, OrderStatus nextStatus) async {
     state = List.unmodifiable(
-      state.map((o) => o.id == orderId ? o.copyWith(status: nextStatus) : o),
+      state.map(
+        (o) => o.id == orderId
+            ? o.copyWith(
+                status: nextStatus,
+                sellerConfirmed: nextStatus == OrderStatus.completed
+                    ? true
+                    : o.sellerConfirmed,
+                buyerConfirmed: nextStatus == OrderStatus.completed
+                    ? true
+                    : o.buyerConfirmed,
+              )
+            : o,
+      ),
     );
     try {
       final client = Supabase.instance.client;
       if (client.auth.currentUser != null) {
         await client
             .from('orders')
-            .update({'status': nextStatus.label})
+            .update({
+              'status': nextStatus.label,
+              if (nextStatus == OrderStatus.completed) 'seller_confirmed': true,
+              if (nextStatus == OrderStatus.completed) 'buyer_confirmed': true,
+            })
             .eq('order_code', orderId);
       }
     } catch (_) {}
@@ -185,6 +285,12 @@ class OrdersNotifier extends Notifier<List<OrderRecord>> {
           status: OrderStatus.fromString(row['status']?.toString()),
           createdAt: DateTime.tryParse(row['created_at']?.toString() ?? '') ??
               DateTime.now(),
+          sellerConfirmed: row['seller_confirmed'] == true ||
+              OrderStatus.fromString(row['status']?.toString()) ==
+                  OrderStatus.completed,
+          buyerConfirmed: row['buyer_confirmed'] == true ||
+              OrderStatus.fromString(row['status']?.toString()) ==
+                  OrderStatus.completed,
         );
       }).toList();
 
