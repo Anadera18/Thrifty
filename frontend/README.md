@@ -1,6 +1,6 @@
 # thrifty
 
-A new Flutter project.
+A Second hand fashion e-commerce that help you to find preloved product that you want.
 
 ## Getting Started
 
