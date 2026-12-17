@@ -9,6 +9,7 @@ ml/data/raw/*
 ml/data/processed/*
 ml/data/drive_download/*
 !ml/data/drive_download/.gitkeep
+ml/data/external/*
 frontend/android/build/
 ml/models/*
 !ml/**/.gitkeep

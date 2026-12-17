@@ -11,6 +11,7 @@ inference using consistent aspect-preserving preprocessing and optional 4-view T
 from __future__ import annotations
 
 import base64
+from contextlib import asynccontextmanager
 import io
 import json
 import os
@@ -34,10 +35,18 @@ from ml.common.preprocessing import (
     preprocess_pil_image,
 )
 
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Preload TF/Keras model on server startup so first user scan never cold-times out.
+    get_model()
+    yield
+
+
 app = FastAPI(
     title='Thrifty AI Condition Grading & Classification API',
     version='2.0.0',
     description='Dual-head transfer learning image grading and clothing classification service.',
+    lifespan=lifespan,
 )
 
 app.add_middleware(

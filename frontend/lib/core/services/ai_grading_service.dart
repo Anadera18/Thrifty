@@ -160,7 +160,7 @@ class AiGradingService {
       }
 
       final streamedResponse =
-          await request.send().timeout(const Duration(seconds: 6));
+          await request.send().timeout(const Duration(seconds: 20));
       if (streamedResponse.statusCode == 200) {
         final bodyStr = await streamedResponse.stream.bytesToString();
         final jsonMap = jsonDecode(bodyStr) as Map<String, dynamic>;

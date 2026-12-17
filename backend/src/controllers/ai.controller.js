@@ -3,7 +3,7 @@
  * Bridges client requests with the Python ML microservice (EfficientNetV2 / MobileNetV2).
  */
 
-const ML_SERVICE_URL = process.env.ML_SERVICE_URL || 'http://localhost:8000';
+const ML_SERVICE_URL = process.env.ML_SERVICE_URL || 'http://127.0.0.1:8000';
 
 const GRADE_METADATA = {
   'Grade A': {
@@ -151,7 +151,7 @@ exports.gradeAndClassify = async (req, res) => {
           image_base64: imageBase64,
           category_hint: categoryHint
         }),
-        signal: AbortSignal.timeout(10000)
+        signal: AbortSignal.timeout(18000)
       });
 
       if (response.ok) {
@@ -206,7 +206,7 @@ exports.gradeAndClassifyMulti = async (req, res) => {
           images_base64: imagesBase64,
           category_hint: categoryHint
         }),
-        signal: AbortSignal.timeout(12000)
+        signal: AbortSignal.timeout(22000)
       });
 
       if (response.ok) {
