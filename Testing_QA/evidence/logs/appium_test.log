@@ -1,0 +1,36 @@
+Preparing Appium UI test environment ...
+Android device: emulator-5554	device
+Fixture listing ready: QA Fixture Jacket 880211
+[PASS] TC01 First launch shows the welcome carousel and reaches the login screen (4270 ms)
+[PASS] TC02 Register screen opens with the required fields (1743 ms)
+[PASS] TC03 Password reset screen rejects an invalid email format (4951 ms)
+[PASS] TC04 Login with empty fields is rejected (419 ms)
+[PASS] TC05 Login with an invalid email format is rejected (5366 ms)
+[PASS] TC06 Login with a wrong password is rejected (5863 ms)
+[PASS] TC07 Login with valid buyer credentials succeeds (6555 ms)
+[PASS] TC08 Location onboarding explains the value of enabling location (3513 ms)
+[PASS] TC09 Home screen loads active listings from the live backend (1864 ms)
+[PASS] TC10 Search box filters the feed to the matching QA listing (6675 ms)
+[PASS] TC11 Explore tab opens the Filter & Refine screen with category and condition filters (5863 ms)
+[PASS] TC12 Product detail shows grade, price and pickup information (7655 ms)
+[PASS] TC13 Add to cart from the product detail page (2839 ms)
+[PASS] TC14 Checkout with QRIS demo payment confirms the order (18281 ms)
+[PASS] TC15 Save item from the home feed and view it in Saved items (14869 ms)
+[PASS] TC16 Notifications screen lists updates and read controls (1809 ms)
+[PASS] TC17 Chat with seller opens the conversation and sends a message (7397 ms)
+[PASS] TC18 Profile screen shows the signed in buyer account (2348 ms)
+[PASS] TC19 Settings screen toggles a notification preference (3824 ms)
+[PASS] TC20 Help center opens and lists FAQ topics (3020 ms)
+[PASS] TC21 Buyer menu offers Saved items and logout returns to welcome (3933 ms)
+[PASS] TC22 Seller account signs in and receives seller navigation (14913 ms)
+[PASS] TC23 Seller opens My listings and starts a new listing (4065 ms)
+[PASS] TC24 Seller attaches a photo from the device gallery (5685 ms)
+[PASS] TC25 AI condition review grades the listing photo (2836 ms)
+[PASS] TC26 Seller completes the listing details form (12816 ms)
+[PASS] TC27 Seller sets the pickup point and publishes the listing (6984 ms)
+[PASS] TC28 My listings shows the newly published seller catalogue (539 ms)
+[PASS] TC29 Session persists after an application restart (8107 ms)
+Cleanup: deleted 2 QA listing(s), removed 2 photo(s).
+----------------------------------------
+APPIUM RESULT: 29 passed, 0 failed of 29
+----------------------------------------

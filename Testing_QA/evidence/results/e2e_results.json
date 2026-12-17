@@ -1,0 +1,87 @@
+{
+  "suite": "E2E Test",
+  "startedAt": "2026-12-17T13:24:10.624Z",
+  "finishedAt": "2026-12-17T13:24:17.281Z",
+  "durationMs": 6657,
+  "total": 10,
+  "passed": 10,
+  "failed": 0,
+  "passRate": 100,
+  "environment": {
+    "expressUrl": "http://127.0.0.1:5000",
+    "mlUrl": "http://127.0.0.1:8001",
+    "supabaseUrl": "https://lyenvkowzsvshtcmmsrr.supabase.co"
+  },
+  "steps": [
+    {
+      "id": "E2E01",
+      "name": "Buyer and seller sign in and their profile roles are verified",
+      "status": "PASS",
+      "durationMs": 907,
+      "detail": "buyer=qa.buyer.20261217190612@example.com seller=qa.seller.20261217190612@example.com"
+    },
+    {
+      "id": "E2E02",
+      "name": "Seller uploads a listing photo to Supabase Storage and reads it back publicly",
+      "status": "PASS",
+      "durationMs": 1811,
+      "detail": "247829 bytes stored at 12443bdc-e308-4385-9939-322eb69f6784/e2e-0c18ff87-5a8c-4ecc-9a09-1b1435bf5f9b/01.jpg"
+    },
+    {
+      "id": "E2E03",
+      "name": "ML service classifies and grades the stored photo",
+      "status": "PASS",
+      "durationMs": 423,
+      "detail": "category=Pants grade=Grade B confidence=0.458"
+    },
+    {
+      "id": "E2E04",
+      "name": "Express AI proxy returns a valid grading payload for the same photo",
+      "status": "PASS",
+      "durationMs": 487,
+      "detail": "proxy category=Pants grade=Grade B"
+    },
+    {
+      "id": "E2E05",
+      "name": "Seller publishes the graded listing and the buyer discovers it in the active feed",
+      "status": "PASS",
+      "durationMs": 240,
+      "detail": "product=0c18ff87-5a8c-4ecc-9a09-1b1435bf5f9b final_grade=B price=149000"
+    },
+    {
+      "id": "E2E06",
+      "name": "Buyer starts product-scoped chat, seller replies, and buyer reads the reply",
+      "status": "PASS",
+      "durationMs": 396,
+      "detail": "2 messages exchanged in 0c18ff87-5a8c-4ecc-9a09-1b1435bf5f9b:12443bdc-e308-4385-9939-322eb69f6784"
+    },
+    {
+      "id": "E2E07",
+      "name": "Buyer places a QRIS meetup order and seller sees the pending order",
+      "status": "PASS",
+      "durationMs": 179,
+      "detail": "order=QA-E2E-13850624 status=Pending Meetup"
+    },
+    {
+      "id": "E2E08",
+      "name": "Seller confirms meetup and buyer confirms receipt until the order is Completed",
+      "status": "PASS",
+      "durationMs": 299,
+      "detail": "status=Completed seller_confirmed=true buyer_confirmed=true"
+    },
+    {
+      "id": "E2E09",
+      "name": "Seller marks the listing sold and it leaves the public active feed",
+      "status": "PASS",
+      "durationMs": 265,
+      "detail": "listing status=sold and hidden from buyer active feed"
+    },
+    {
+      "id": "E2E10",
+      "name": "Seller deletes the QA listing and storage cleanup removes the photo",
+      "status": "PASS",
+      "durationMs": 816,
+      "detail": "listing deleted, storage cleanup HTTP 200, public photo HTTP 400"
+    }
+  ]
+}

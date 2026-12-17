@@ -1,0 +1,5 @@
+===============================================
+  Thrifty Backend running on port 5000
+  AI Single: http://localhost:5000/api/v1/ai/grade-and-classify
+  AI Multi : http://localhost:5000/api/v1/ai/grade-and-classify-multi
+===============================================

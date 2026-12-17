@@ -1,0 +1,36 @@
+Connecting to Thrifty QA services ...
+Express : http://127.0.0.1:5000
+ML      : http://127.0.0.1:8001
+Supabase: https://lyenvkowzsvshtcmmsrr.supabase.co
+[PASS] API01 GET /api/v1/health returns healthy service metadata (3 ms)
+[PASS] API02 GET / lists the health and AI grading endpoints (1 ms)
+[PASS] API03 GET /api/v1/ai/health reports backend online and ML reachable (6 ms)
+[PASS] API04 GET /health on ML service reports model loaded and label sets (2 ms)
+[PASS] API05 POST /predict-json grades and classifies a real clothing photo (94 ms)
+[PASS] API06 POST /predict-json rejects corrupt image bytes with HTTP 400 (2 ms)
+[PASS] API07 POST /api/v1/ai/grade-and-classify rejects an empty payload (2 ms)
+[PASS] API08 POST /api/v1/ai/grade-and-classify returns grade for base64 image (97 ms)
+[PASS] API09 POST /api/v1/ai/grade-and-classify accepts a multipart photo upload (93 ms)
+[PASS] API10 POST /api/v1/ai/grade-and-classify-multi analyses two views (200 ms)
+[PASS] API11 POST /auth/v1/token with valid buyer password returns a session (140 ms)
+[PASS] API12 POST /auth/v1/token with wrong password returns invalid_credentials (157 ms)
+[PASS] API13 POST /auth/v1/token with refresh_token issues a new access token (186 ms)
+[PASS] API14 GET /auth/v1/user returns the signed in buyer identity (96 ms)
+[PASS] API15 GET /auth/v1/user without a token is rejected (47 ms)
+[PASS] API16 GET /rest/v1/products returns active listings to anonymous clients (134 ms)
+[PASS] API17 GET /rest/v1/products?category=eq.Jacket filters by category (99 ms)
+[PASS] API18 Anonymous clients cannot read profiles (90 ms)
+[PASS] API19 Buyer reads only their own profile row (150 ms)
+[PASS] API20 Buyer cannot insert a seller product listing (93 ms)
+[PASS] API21 Seller uploads a product photo and the public URL serves the bytes (1124 ms)
+[PASS] API22 Buyer upload to the seller product-images bucket is rejected (212 ms)
+[PASS] API23 Seller creates a valid product listing and it appears in the public feed (162 ms)
+[PASS] API24 Seller updates the listing price and the change persists (140 ms)
+[PASS] API25 Buyer sends a product-scoped message and seller reads and replies (338 ms)
+[PASS] API26 Buyer cannot send a self-addressed message through product chat (53 ms)
+[PASS] API27 Buyer places an order and both parties confirm completion (250 ms)
+[PASS] API28 Logout revokes the refreshable session token (245 ms)
+[PASS] API29 Seller deletes the QA listing and storage object cleanup succeeds (281 ms)
+----------------------------------------
+API RESULT: 29 passed, 0 failed of 29
+----------------------------------------

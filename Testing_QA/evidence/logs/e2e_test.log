@@ -1,0 +1,15 @@
+Starting Thrifty cross-service E2E journey ...
+Express=http://127.0.0.1:5000 ML=http://127.0.0.1:8001 Supabase=https://lyenvkowzsvshtcmmsrr.supabase.co
+[PASS] E2E01 Buyer and seller sign in and their profile roles are verified (907 ms)
+[PASS] E2E02 Seller uploads a listing photo to Supabase Storage and reads it back publicly (1811 ms)
+[PASS] E2E03 ML service classifies and grades the stored photo (423 ms)
+[PASS] E2E04 Express AI proxy returns a valid grading payload for the same photo (487 ms)
+[PASS] E2E05 Seller publishes the graded listing and the buyer discovers it in the active feed (240 ms)
+[PASS] E2E06 Buyer starts product-scoped chat, seller replies, and buyer reads the reply (396 ms)
+[PASS] E2E07 Buyer places a QRIS meetup order and seller sees the pending order (179 ms)
+[PASS] E2E08 Seller confirms meetup and buyer confirms receipt until the order is Completed (299 ms)
+[PASS] E2E09 Seller marks the listing sold and it leaves the public active feed (265 ms)
+[PASS] E2E10 Seller deletes the QA listing and storage cleanup removes the photo (816 ms)
+----------------------------------------
+E2E RESULT: 10 passed, 0 failed of 10
+----------------------------------------

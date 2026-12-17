@@ -1,0 +1,249 @@
+{
+  "suite": "API Test",
+  "startedAt": "2026-12-17T13:14:43.351Z",
+  "finishedAt": "2026-12-17T13:14:48.594Z",
+  "durationMs": 5243,
+  "total": 29,
+  "passed": 29,
+  "failed": 0,
+  "passRate": 100,
+  "environment": {
+    "expressUrl": "http://127.0.0.1:5000",
+    "mlUrl": "http://127.0.0.1:8001",
+    "supabaseUrl": "https://lyenvkowzsvshtcmmsrr.supabase.co"
+  },
+  "results": [
+    {
+      "id": "API01",
+      "area": "Backend",
+      "name": "GET /api/v1/health returns healthy service metadata",
+      "status": "PASS",
+      "durationMs": 3,
+      "detail": "version=1.1.0"
+    },
+    {
+      "id": "API02",
+      "area": "Backend",
+      "name": "GET / lists the health and AI grading endpoints",
+      "status": "PASS",
+      "durationMs": 1,
+      "detail": "health and aiGrading advertised"
+    },
+    {
+      "id": "API03",
+      "area": "Backend",
+      "name": "GET /api/v1/ai/health reports backend online and ML reachable",
+      "status": "PASS",
+      "durationMs": 6,
+      "detail": "ml_service_url=http://127.0.0.1:8001"
+    },
+    {
+      "id": "API04",
+      "area": "ML",
+      "name": "GET /health on ML service reports model loaded and label sets",
+      "status": "PASS",
+      "durationMs": 2,
+      "detail": "categories=Shirt, T-Shirt, Pants, Jacket"
+    },
+    {
+      "id": "API05",
+      "area": "ML",
+      "name": "POST /predict-json grades and classifies a real clothing photo",
+      "status": "PASS",
+      "durationMs": 94,
+      "detail": "category=Pants grade=Grade B confidence=0.458"
+    },
+    {
+      "id": "API06",
+      "area": "ML",
+      "name": "POST /predict-json rejects corrupt image bytes with HTTP 400",
+      "status": "PASS",
+      "durationMs": 2,
+      "detail": "Invalid image format: cannot identify image file <_io.BytesIO object at 0x00000137D5EE4180>"
+    },
+    {
+      "id": "API07",
+      "area": "Backend",
+      "name": "POST /api/v1/ai/grade-and-classify rejects an empty payload",
+      "status": "PASS",
+      "durationMs": 2,
+      "detail": "validation message returned"
+    },
+    {
+      "id": "API08",
+      "area": "Backend",
+      "name": "POST /api/v1/ai/grade-and-classify returns grade for base64 image",
+      "status": "PASS",
+      "durationMs": 97,
+      "detail": "category=Pants grade=Grade B"
+    },
+    {
+      "id": "API09",
+      "area": "Backend",
+      "name": "POST /api/v1/ai/grade-and-classify accepts a multipart photo upload",
+      "status": "PASS",
+      "durationMs": 93,
+      "detail": "views_analyzed=1 grade=Grade B"
+    },
+    {
+      "id": "API10",
+      "area": "Backend",
+      "name": "POST /api/v1/ai/grade-and-classify-multi analyses two views",
+      "status": "PASS",
+      "durationMs": 200,
+      "detail": "grade=Grade B views_analyzed=2"
+    },
+    {
+      "id": "API11",
+      "area": "Auth",
+      "name": "POST /auth/v1/token with valid buyer password returns a session",
+      "status": "PASS",
+      "durationMs": 140,
+      "detail": "user=qa.buyer.20261217190612@example.com"
+    },
+    {
+      "id": "API12",
+      "area": "Auth",
+      "name": "POST /auth/v1/token with wrong password returns invalid_credentials",
+      "status": "PASS",
+      "durationMs": 157,
+      "detail": "invalid credentials rejected"
+    },
+    {
+      "id": "API13",
+      "area": "Auth",
+      "name": "POST /auth/v1/token with refresh_token issues a new access token",
+      "status": "PASS",
+      "durationMs": 186,
+      "detail": "refresh token rotated"
+    },
+    {
+      "id": "API14",
+      "area": "Auth",
+      "name": "GET /auth/v1/user returns the signed in buyer identity",
+      "status": "PASS",
+      "durationMs": 96,
+      "detail": "email=qa.buyer.20261217190612@example.com"
+    },
+    {
+      "id": "API15",
+      "area": "Auth",
+      "name": "GET /auth/v1/user without a token is rejected",
+      "status": "PASS",
+      "durationMs": 47,
+      "detail": "HTTP 401"
+    },
+    {
+      "id": "API16",
+      "area": "REST",
+      "name": "GET /rest/v1/products returns active listings to anonymous clients",
+      "status": "PASS",
+      "durationMs": 134,
+      "detail": "5 active listings returned"
+    },
+    {
+      "id": "API17",
+      "area": "REST",
+      "name": "GET /rest/v1/products?category=eq.Jacket filters by category",
+      "status": "PASS",
+      "durationMs": 99,
+      "detail": "2 Jacket listings"
+    },
+    {
+      "id": "API18",
+      "area": "RLS",
+      "name": "Anonymous clients cannot read profiles",
+      "status": "PASS",
+      "durationMs": 90,
+      "detail": "HTTP 401 with no rows exposed"
+    },
+    {
+      "id": "API19",
+      "area": "RLS",
+      "name": "Buyer reads only their own profile row",
+      "status": "PASS",
+      "durationMs": 150,
+      "detail": "display_name=QA Buyer"
+    },
+    {
+      "id": "API20",
+      "area": "RLS",
+      "name": "Buyer cannot insert a seller product listing",
+      "status": "PASS",
+      "durationMs": 93,
+      "detail": "blocked with HTTP 403"
+    },
+    {
+      "id": "API21",
+      "area": "Storage",
+      "name": "Seller uploads a product photo and the public URL serves the bytes",
+      "status": "PASS",
+      "durationMs": 1124,
+      "detail": "247829 bytes uploaded and read back"
+    },
+    {
+      "id": "API22",
+      "area": "Storage",
+      "name": "Buyer upload to the seller product-images bucket is rejected",
+      "status": "PASS",
+      "durationMs": 212,
+      "detail": "blocked with HTTP 400"
+    },
+    {
+      "id": "API23",
+      "area": "REST",
+      "name": "Seller creates a valid product listing and it appears in the public feed",
+      "status": "PASS",
+      "durationMs": 162,
+      "detail": "product_id=4489b572-064a-4d28-97d4-f93a88d32ea7 seller_name=QA Seller"
+    },
+    {
+      "id": "API24",
+      "area": "REST",
+      "name": "Seller updates the listing price and the change persists",
+      "status": "PASS",
+      "durationMs": 140,
+      "detail": "price updated to 119000"
+    },
+    {
+      "id": "API25",
+      "area": "Chat",
+      "name": "Buyer sends a product-scoped message and seller reads and replies",
+      "status": "PASS",
+      "durationMs": 338,
+      "detail": "thread=qa-api-4489b572-064a-4d28-97d4-f93a88d32ea7"
+    },
+    {
+      "id": "API26",
+      "area": "Chat",
+      "name": "Buyer cannot send a self-addressed message through product chat",
+      "status": "PASS",
+      "durationMs": 53,
+      "detail": "blocked with HTTP 403"
+    },
+    {
+      "id": "API27",
+      "area": "Orders",
+      "name": "Buyer places an order and both parties confirm completion",
+      "status": "PASS",
+      "durationMs": 250,
+      "detail": "order=QA-API-287683 status=Completed"
+    },
+    {
+      "id": "API28",
+      "area": "Auth",
+      "name": "Logout revokes the refreshable session token",
+      "status": "PASS",
+      "durationMs": 245,
+      "detail": "logout=204, token rejected=403"
+    },
+    {
+      "id": "API29",
+      "area": "REST",
+      "name": "Seller deletes the QA listing and storage object cleanup succeeds",
+      "status": "PASS",
+      "durationMs": 281,
+      "detail": "product deleted; storage cleanup HTTP 200"
+    }
+  ]
+}

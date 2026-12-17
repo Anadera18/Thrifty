@@ -1,0 +1,354 @@
+{
+  "suite": "Appium UI Test",
+  "startedAt": "2026-12-17T13:24:40.211Z",
+  "finishedAt": "2026-12-17T13:27:40.198Z",
+  "durationMs": 179987,
+  "total": 29,
+  "passed": 29,
+  "failed": 0,
+  "passRate": 100,
+  "device": "sdk_gphone64_x86_64",
+  "androidVersion": "14",
+  "environment": {
+    "appium": "4.1.0",
+    "driver": "UiAutomator2 10.7.1",
+    "appPackage": "com.thrifty.thrifty",
+    "supabaseUrl": "https://lyenvkowzsvshtcmmsrr.supabase.co"
+  },
+  "results": [
+    {
+      "id": "TC01",
+      "area": "Authentication",
+      "name": "First launch shows the welcome carousel and reaches the login screen",
+      "status": "PASS",
+      "durationMs": 4270,
+      "detail": "Welcome carousel shows three slides; Skip opens the login screen.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC01_01_welcome.png",
+        "evidence/screenshots/appium/TC01_02_welcome_second_slide.png",
+        "evidence/screenshots/appium/TC01_03_login.png"
+      ]
+    },
+    {
+      "id": "TC02",
+      "area": "Authentication",
+      "name": "Register screen opens with the required fields",
+      "status": "PASS",
+      "durationMs": 1743,
+      "detail": "Register form exposes name, email, password, confirm password and terms.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC02_01_register.png"
+      ]
+    },
+    {
+      "id": "TC03",
+      "area": "Authentication",
+      "name": "Password reset screen rejects an invalid email format",
+      "status": "PASS",
+      "durationMs": 4951,
+      "detail": "Invalid reset email is rejected client side without sending a request.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC03_01_reset_invalid_email.png"
+      ]
+    },
+    {
+      "id": "TC04",
+      "area": "Authentication",
+      "name": "Login with empty fields is rejected",
+      "status": "PASS",
+      "durationMs": 419,
+      "detail": "Inline snackbar asks for email and password.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC04_01_empty_fields.png"
+      ]
+    },
+    {
+      "id": "TC05",
+      "area": "Authentication",
+      "name": "Login with an invalid email format is rejected",
+      "status": "PASS",
+      "durationMs": 5366,
+      "detail": "Client validation rejects malformed email.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC05_01_invalid_email.png"
+      ]
+    },
+    {
+      "id": "TC06",
+      "area": "Authentication",
+      "name": "Login with a wrong password is rejected",
+      "status": "PASS",
+      "durationMs": 5863,
+      "detail": "Supabase returns invalid_credentials and the app shows a friendly message.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC06_01_wrong_password.png"
+      ]
+    },
+    {
+      "id": "TC07",
+      "area": "Authentication",
+      "name": "Login with valid buyer credentials succeeds",
+      "status": "PASS",
+      "durationMs": 6555,
+      "detail": "Signed in as qa.buyer.20261217190612@example.com and reached location onboarding.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC07_01_buyer_onboarding.png"
+      ]
+    },
+    {
+      "id": "TC08",
+      "area": "Authentication",
+      "name": "Location onboarding explains the value of enabling location",
+      "status": "PASS",
+      "durationMs": 3513,
+      "detail": "Benefit cards and Allow location access button are visible. Home opens after tapping it.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC08_01_location_onboarding.png"
+      ]
+    },
+    {
+      "id": "TC09",
+      "area": "Browse",
+      "name": "Home screen loads active listings from the live backend",
+      "status": "PASS",
+      "durationMs": 1864,
+      "detail": "Home shows 6 items including QA Fixture Jacket 880211.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC09_01_home_feed.png"
+      ]
+    },
+    {
+      "id": "TC10",
+      "area": "Browse",
+      "name": "Search box filters the feed to the matching QA listing",
+      "status": "PASS",
+      "durationMs": 6675,
+      "detail": "Searching for QA Fixture leaves exactly one matching listing.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC10_01_search_filtered.png"
+      ]
+    },
+    {
+      "id": "TC11",
+      "area": "Browse",
+      "name": "Explore tab opens the Filter & Refine screen with category and condition filters",
+      "status": "PASS",
+      "durationMs": 5863,
+      "detail": "Filter screen exposes radius, price, category and condition controls.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC11_01_filter_screen.png"
+      ]
+    },
+    {
+      "id": "TC12",
+      "area": "Browse",
+      "name": "Product detail shows grade, price and pickup information",
+      "status": "PASS",
+      "durationMs": 7655,
+      "detail": "Grade pill, price, pickup point and primary actions are visible.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC12_01_product_detail.png"
+      ]
+    },
+    {
+      "id": "TC13",
+      "area": "Browse",
+      "name": "Add to cart from the product detail page",
+      "status": "PASS",
+      "durationMs": 2839,
+      "detail": "Snackbar confirms add to cart and the cart lists the fixture.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC13_01_added_to_cart.png",
+        "evidence/screenshots/appium/TC13_02_cart.png"
+      ]
+    },
+    {
+      "id": "TC14",
+      "area": "Checkout",
+      "name": "Checkout with QRIS demo payment confirms the order",
+      "status": "PASS",
+      "durationMs": 18281,
+      "detail": "QRIS demo sheet completes and the order appears in My Orders.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC14_01_checkout.png",
+        "evidence/screenshots/appium/TC14_02_qris_sheet.png",
+        "evidence/screenshots/appium/TC14_03_order_confirmed.png",
+        "evidence/screenshots/appium/TC14_04_orders_list.png"
+      ]
+    },
+    {
+      "id": "TC15",
+      "area": "Browse",
+      "name": "Save item from the home feed and view it in Saved items",
+      "status": "PASS",
+      "durationMs": 14869,
+      "detail": "Heart toggle saves the item and Saved tab lists it.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC15_01_saved_snackbar.png",
+        "evidence/screenshots/appium/TC15_02_saved_items.png"
+      ]
+    },
+    {
+      "id": "TC16",
+      "area": "Browse",
+      "name": "Notifications screen lists updates and read controls",
+      "status": "PASS",
+      "durationMs": 1809,
+      "detail": "Notifications screen opens with update filters and read action.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC16_01_notifications.png"
+      ]
+    },
+    {
+      "id": "TC17",
+      "area": "Chat",
+      "name": "Chat with seller opens the conversation and sends a message",
+      "status": "PASS",
+      "durationMs": 7397,
+      "detail": "Chat screen shows the seller, product preview and accepts a new message.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC17_01_chat_open.png",
+        "evidence/screenshots/appium/TC17_02_chat_sent.png"
+      ]
+    },
+    {
+      "id": "TC18",
+      "area": "Account",
+      "name": "Profile screen shows the signed in buyer account",
+      "status": "PASS",
+      "durationMs": 2348,
+      "detail": "Profile identity card shows name, email and User account role.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC18_01_profile_buyer.png"
+      ]
+    },
+    {
+      "id": "TC19",
+      "area": "Account",
+      "name": "Settings screen toggles a notification preference",
+      "status": "PASS",
+      "durationMs": 3824,
+      "detail": "Price alerts switch changed from false to true.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC19_01_settings_toggle.png"
+      ]
+    },
+    {
+      "id": "TC20",
+      "area": "Account",
+      "name": "Help center opens and lists FAQ topics",
+      "status": "PASS",
+      "durationMs": 3020,
+      "detail": "Help center shows search, categories and FAQ entries.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC20_01_help_center.png"
+      ]
+    },
+    {
+      "id": "TC21",
+      "area": "Account",
+      "name": "Buyer menu offers Saved items and logout returns to welcome",
+      "status": "PASS",
+      "durationMs": 3933,
+      "detail": "Session is cleared and the welcome carousel is shown again.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC21_01_profile_menu_buyer.png",
+        "evidence/screenshots/appium/TC21_02_welcome_after_logout.png"
+      ]
+    },
+    {
+      "id": "TC22",
+      "area": "Selling",
+      "name": "Seller account signs in and receives seller navigation",
+      "status": "PASS",
+      "durationMs": 14913,
+      "detail": "Seller home shows seller alerts, Sell Item action and Listings tab.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC22_01_seller_home.png"
+      ]
+    },
+    {
+      "id": "TC23",
+      "area": "Selling",
+      "name": "Seller opens My listings and starts a new listing",
+      "status": "PASS",
+      "durationMs": 4065,
+      "detail": "My listings shows the fixture and New listing opens step 1 of 3.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC23_01_my_listings_before.png",
+        "evidence/screenshots/appium/TC23_02_add_step1.png"
+      ]
+    },
+    {
+      "id": "TC24",
+      "area": "Selling",
+      "name": "Seller attaches a photo from the device gallery",
+      "status": "PASS",
+      "durationMs": 5685,
+      "detail": "Photo picker returns one image and the counter changes to 1/6 photos.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC24_01_photo_source_sheet.png",
+        "evidence/screenshots/appium/TC24_02_photo_picker_selected.png",
+        "evidence/screenshots/appium/TC24_03_photo_attached.png"
+      ]
+    },
+    {
+      "id": "TC25",
+      "area": "Selling",
+      "name": "AI condition review grades the listing photo",
+      "status": "PASS",
+      "durationMs": 2836,
+      "detail": "AI condition review completed: Grade B · Very Good.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC25_01_ai_review.png"
+      ]
+    },
+    {
+      "id": "TC26",
+      "area": "Selling",
+      "name": "Seller completes the listing details form",
+      "status": "PASS",
+      "durationMs": 12816,
+      "detail": "Title, brand, price, size M and description are filled.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC26_01_add_step3_top.png",
+        "evidence/screenshots/appium/TC26_02_add_step3_details.png"
+      ]
+    },
+    {
+      "id": "TC27",
+      "area": "Selling",
+      "name": "Seller sets the pickup point and publishes the listing",
+      "status": "PASS",
+      "durationMs": 6984,
+      "detail": "Pickup pin confirmed on the map and the listing publish action succeeds.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC27_01_map_picker.png",
+        "evidence/screenshots/appium/TC27_02_pickup_confirmed.png",
+        "evidence/screenshots/appium/TC27_03_listing_published.png"
+      ]
+    },
+    {
+      "id": "TC28",
+      "area": "Selling",
+      "name": "My listings shows the newly published seller catalogue",
+      "status": "PASS",
+      "durationMs": 539,
+      "detail": "Both the fixture and the newly published listing appear under My listings.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC28_01_my_listings_after.png"
+      ]
+    },
+    {
+      "id": "TC29",
+      "area": "Authentication",
+      "name": "Session persists after an application restart",
+      "status": "PASS",
+      "durationMs": 8107,
+      "detail": "After force-stop and relaunch the app restores the seller session and opens Home.",
+      "screenshots": [
+        "evidence/screenshots/appium/TC29_01_restart_home.png"
+      ]
+    }
+  ]
+}

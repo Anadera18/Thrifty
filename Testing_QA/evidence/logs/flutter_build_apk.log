@@ -1,0 +1,9 @@
+Running Gradle task 'assembleDebug'...                          
+warning: [options] source value 8 is obsolete and will be removed in a future release
+warning: [options] target value 8 is obsolete and will be removed in a future release
+warning: [options] To suppress warnings about obsolete options, use -Xlint:-options.
+Note: C:\Users\andhi\AppData\Local\Pub\Cache\hosted\pub.dev\geolocator_android-5.1.1+1\android\src\main\java\com\baseflow\geolocator\location\LocationMapper.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+3 warnings
+Running Gradle task 'assembleDebug'...                             65.6s
+Γ£ô Built build\app\outputs\flutter-apk\app-debug.apk

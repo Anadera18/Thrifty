@@ -1,0 +1,28 @@
+[
+  {
+    "tag": "buyer",
+    "email": "qa.buyer.20261217190612@example.com",
+    "password": "ThriftyQA!2026",
+    "user_id": "fa323cb1-4ecf-4975-a4c8-32ceb37c6e12",
+    "profile": [
+      {
+        "id": "fa323cb1-4ecf-4975-a4c8-32ceb37c6e12",
+        "display_name": "QA Buyer",
+        "role": "buyer"
+      }
+    ]
+  },
+  {
+    "tag": "seller",
+    "email": "qa.seller.20261217190612@example.com",
+    "password": "ThriftyQA!2026",
+    "user_id": "12443bdc-e308-4385-9939-322eb69f6784",
+    "profile": [
+      {
+        "id": "12443bdc-e308-4385-9939-322eb69f6784",
+        "display_name": "QA Seller",
+        "role": "seller"
+      }
+    ]
+  }
+]

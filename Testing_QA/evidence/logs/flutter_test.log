@@ -1,0 +1,55 @@
+00:00 +0: loading C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart
+00:00 +0: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: chat threadId is scoped to seller, buyer, and product
+00:00 +1: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/location_service_test.dart: LocationService distance Jakarta to Surabaya is in a plausible range
+00:00 +2: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/location_service_test.dart: LocationService distance Jakarta to Surabaya is in a plausible range
+00:00 +3: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +4: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +5: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +6: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +7: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +8: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +9: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +10: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +11: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +12: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +13: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +14: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +15: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +16: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +17: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +18: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +19: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +20: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +21: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +22: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +23: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +24: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +25: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/chat_rules_test.dart: ChatWithSellerScreen blocks sending when product id is empty
+00:00 +26: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/thrifty_logo_test.dart: ThriftyLogo renders Image widget properly
+00:01 +27: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/thrifty_logo_test.dart: ThriftyLogo renders Image widget properly
+00:01 +28: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/thrifty_logo_test.dart: ThriftyLogo renders Image widget properly
+00:01 +29: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/thrifty_logo_test.dart: ThriftyLogo renders Image widget properly
+00:01 +30: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/thrifty_logo_test.dart: ThriftyLogo renders Image widget properly
+00:01 +31: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/thrifty_logo_test.dart: ThriftyLogo renders Image widget properly
+00:01 +32: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Models & AiGradingService parsing ProductModel.fromSupabase handles missing optional fields safely
+00:01 +33: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Models & AiGradingService parsing AiGradingResult.fromJson parses payload and fallback flags
+00:01 +34: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) CartScreen displays items, removes item, and updates total
+00:02 +35: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) FilterScreen shows dynamic matching count and returns FilterResult
+00:02 +36: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) OrdersScreen displays active order and moves to history when received
+00:02 +37: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) NotificationsScreen marks all notifications read
+00:02 +38: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) SupportContactScreen validates input and submits ticket notification
+00:03 +39: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) SettingsScreen updates AppSettingsProvider switches
+00:03 +40: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) CheckoutScreen cancelling QRIS sheet keeps cart intact
+00:03 +41: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) CheckoutScreen places order and opens OrderConfirmationScreen
+00:03 +42: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) ChatWithSellerScreen displays real seller and sends message to ChatInboxScreen
+00:03 +43: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) All new & updated screens render cleanly at 390x844
+00:03 +44: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) AppNotificationBannerHost pops up notification banner and auto-dismisses
+00:03 +45: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) RegisterScreen omits Seller/Buyer picker at 390x844
+00:04 +46: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) OrdersScreen Seller mode shows payment alert and Mark Processed notification
+00:04 +47: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) ProfileScreen single switch button toggles User <-> Seller and returns to Home
+Supabase Home product read failed: 'package:supabase_flutter/src/supabase.dart': Failed assertion: line 46 pos 7: '_instance._isInitialized': You must initialize the supabase instance before calling Supabase.instance
+Supabase Home product read failed: 'package:supabase_flutter/src/supabase.dart': Failed assertion: line 46 pos 7: '_instance._isInitialized': You must initialize the supabase instance before calling Supabase.instance
+00:04 +48: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) Password recovery URI helpers recognize recovery and login flags
+00:04 +49: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) UpdatePasswordScreen validates, updates password, signs out, and loads LoginScreen
+00:04 +50: C:/WiseBrilliance/ThriftyDevel/Thrifty/frontend/test/widgets_flow_test.dart: Mobile Screen Widget Tests (390x844) AuthStartupGate opens UpdatePasswordScreen when passwordRecovery is active
+00:04 +51: All tests passed!
