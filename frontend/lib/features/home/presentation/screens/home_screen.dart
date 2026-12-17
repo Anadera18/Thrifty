@@ -745,7 +745,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
               const Icon(Icons.swap_vert_rounded, size: 16, color: _muted),
-              const SizedBox(width: 6),
               Text(
                 'Sort:',
                 style: GoogleFonts.plusJakartaSans(
