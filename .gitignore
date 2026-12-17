@@ -69,3 +69,16 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Local classical ML experiment data & trained artifacts (large, reproducible)
+ml/classical_ml/data/
+ml/classical_ml/models/
+ml/classical_ml/__pycache__/
+
+# QA evidence contains test account credentials and captured artifacts
+Testing_QA/evidence/
+Testing_QA/*.docx
+Testing_QA/*.png
+
+# Local promo video render artifact
+thrifty_promo.mp4
