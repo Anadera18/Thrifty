@@ -240,16 +240,17 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                         Colors.white,
                       ),
                     ),
-                  Positioned(
-                    right: 18,
-                    bottom: 18,
-                    child: _pill(
-                      Icons.location_on_outlined,
-                      product.distance,
-                      Colors.white,
-                      _teal,
+                  if (!product.distance.startsWith('Location not set'))
+                    Positioned(
+                      right: 18,
+                      bottom: 18,
+                      child: _pill(
+                        Icons.location_on_outlined,
+                        product.distance,
+                        Colors.white,
+                        _teal,
+                      ),
                     ),
-                  ),
                 ],
               ),
             ),
@@ -359,12 +360,14 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                       'Pickup point',
                       product.pickupLocation,
                     ),
-                    const Divider(height: 18, color: _line),
-                    _infoRow(
-                      Icons.navigation_outlined,
-                      'Distance',
-                      product.distance,
-                    ),
+                    if (!product.distance.startsWith('Location not set')) ...[
+                      const Divider(height: 18, color: _line),
+                      _infoRow(
+                        Icons.navigation_outlined,
+                        'Distance',
+                        product.distance,
+                      ),
+                    ],
                   ]),
                   const SizedBox(height: 16),
                   _buildPickupMapCard(product),
@@ -678,21 +681,22 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     ),
                   ),
                 ),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                  decoration: BoxDecoration(
-                    color: _cyan,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    product.distance,
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 10,
-                      fontWeight: FontWeight.w700,
-                      color: _teal,
+                if (!product.distance.startsWith('Location not set'))
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                    decoration: BoxDecoration(
+                      color: _cyan,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Text(
+                      product.distance,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                        color: _teal,
+                      ),
                     ),
                   ),
-                ),
               ],
             ),
           ),
