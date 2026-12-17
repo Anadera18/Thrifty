@@ -1,4 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+
+import 'web_url_helper.dart';
 
 class SupabaseAuthService {
   SupabaseClient get _client => Supabase.instance.client;
@@ -65,8 +68,24 @@ class SupabaseAuthService {
     );
   }
 
-  Future<void> sendPasswordReset(String email) {
-    return _client.auth.resetPasswordForEmail(email.trim());
+  static const String mobileResetCallbackUrl = 'io.supabase.thrifty://reset-callback/';
+
+  Future<void> sendPasswordReset(String email, {String? redirectTo}) {
+    String? resolvedRedirect = redirectTo;
+    if (resolvedRedirect == null) {
+      if (kIsWeb) {
+        final origin = WebUrlHelper.currentOrigin;
+        if (origin != null && origin.startsWith('http')) {
+          resolvedRedirect = '$origin/?mode=recovery';
+        }
+      } else {
+        resolvedRedirect = mobileResetCallbackUrl;
+      }
+    }
+    return _client.auth.resetPasswordForEmail(
+      email.trim(),
+      redirectTo: resolvedRedirect,
+    );
   }
 
   /// Switches the signed-in user's persisted profile role ('buyer' or 'seller').

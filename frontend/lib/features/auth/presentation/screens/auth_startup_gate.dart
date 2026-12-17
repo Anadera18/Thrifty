@@ -6,6 +6,9 @@ import '../../../../core/services/supabase_auth_service.dart';
 import '../../../home/presentation/screens/home_screen.dart';
 import '../../../onboarding/presentation/screens/welcome_flow.dart';
 import '../providers/auth_state_providers.dart';
+import 'login_screen.dart';
+import 'password_reset_screen.dart';
+import 'update_password_screen.dart';
 
 class AuthStartupGate extends ConsumerWidget {
   const AuthStartupGate({super.key});
@@ -24,8 +27,29 @@ class AuthStartupGate extends ConsumerWidget {
       );
     }
 
+    final isPasswordRecovery = ref.watch(passwordRecoveryProvider);
+    final isPostResetLogin = ref.watch(initialPostResetLoginProvider);
     final user = ref.watch(currentSupabaseUserProvider);
-    if (user == null) return const ThriftySplashScreen();
+
+    if (user == null) {
+      if (isPasswordRecovery) {
+        return const PasswordResetScreen(
+          initialNotice:
+              'Your password reset link has expired or is invalid. Please request a new reset email.',
+        );
+      }
+      if (isPostResetLogin) {
+        return const LoginScreen(
+          initialNotice:
+              'Password updated! Please log in with your new password.',
+        );
+      }
+      return const ThriftySplashScreen();
+    }
+
+    if (isPasswordRecovery) {
+      return const UpdatePasswordScreen();
+    }
 
     final profile = ref.watch(currentSupabaseProfileProvider);
     return profile.when(

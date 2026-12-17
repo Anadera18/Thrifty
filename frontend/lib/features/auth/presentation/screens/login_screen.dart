@@ -17,9 +17,16 @@ const _green = Color(0xFF14532D);
 const _line = Color(0xFFE5E3EF);
 
 class LoginScreen extends StatefulWidget {
-  const LoginScreen({super.key, this.returnToCaller = false});
+  const LoginScreen({
+    super.key,
+    this.returnToCaller = false,
+    this.initialEmail,
+    this.initialNotice,
+  });
 
   final bool returnToCaller;
+  final String? initialEmail;
+  final String? initialNotice;
 
   @override
   State<LoginScreen> createState() => _LoginScreenState();
@@ -31,6 +38,14 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passCtrl = TextEditingController();
   bool _obscure = true;
   bool _isLoading = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialEmail != null && widget.initialEmail!.trim().isNotEmpty) {
+      _emailCtrl.text = widget.initialEmail!.trim();
+    }
+  }
 
   @override
   void dispose() {
@@ -211,6 +226,41 @@ class _LoginScreenState extends State<LoginScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          if (widget.initialNotice != null &&
+              widget.initialNotice!.trim().isNotEmpty) ...[
+            Container(
+              width: double.infinity,
+              margin: const EdgeInsets.only(bottom: 16),
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: const Color(0xFFECFDF5),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF86EFAC)),
+              ),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.check_circle_outline_rounded,
+                    size: 18,
+                    color: _green,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      widget.initialNotice!,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 12,
+                        height: 1.4,
+                        fontWeight: FontWeight.w600,
+                        color: _ink,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
           _label('Email address'),
           const SizedBox(height: 8),
           TextField(

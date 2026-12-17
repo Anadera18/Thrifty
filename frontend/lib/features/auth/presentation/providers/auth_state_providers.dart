@@ -43,6 +43,57 @@ final authStateProvider = StreamProvider<AuthState>((ref) {
   return controller.stream;
 });
 
+bool uriIndicatesPasswordRecovery(Uri uri) {
+  if (uri.queryParameters['mode'] == 'recovery' ||
+      uri.queryParameters['type'] == 'recovery') {
+    return true;
+  }
+  final frag = uri.fragment;
+  if (frag.contains('=')) {
+    final fragParams = Uri.splitQueryString(frag.replaceFirst(RegExp(r'^/'), ''));
+    if (fragParams['type'] == 'recovery' || fragParams['mode'] == 'recovery') {
+      return true;
+    }
+  }
+  return false;
+}
+
+bool uriRequestsLoginAfterReset(Uri uri) {
+  return uri.queryParameters['auth'] == 'login' ||
+      uri.queryParameters['reset'] == 'ok';
+}
+
+final initialPasswordRecoveryProvider = Provider<bool>((ref) => false);
+
+final initialPostResetLoginProvider = Provider<bool>((ref) => false);
+
+class PasswordRecoveryNotifier extends Notifier<bool> {
+  @override
+  bool build() {
+    final fromInitialUri = ref.watch(initialPasswordRecoveryProvider);
+    ref.listen<AsyncValue<AuthState>>(authStateProvider, (_, next) {
+      next.whenData((auth) {
+        if (auth.event == AuthChangeEvent.passwordRecovery) {
+          state = true;
+        } else if (auth.event == AuthChangeEvent.signedOut) {
+          state = false;
+        }
+      });
+    });
+    final currentEvent = ref.read(authStateProvider).asData?.value.event;
+    return fromInitialUri || currentEvent == AuthChangeEvent.passwordRecovery;
+  }
+
+  void activate() => state = true;
+
+  void clear() => state = false;
+}
+
+final passwordRecoveryProvider =
+    NotifierProvider<PasswordRecoveryNotifier, bool>(
+  PasswordRecoveryNotifier.new,
+);
+
 final currentSupabaseUserProvider = Provider<User?>((ref) {
   if (!_isSupabaseReady) return null;
   final authState = ref.watch(authStateProvider);

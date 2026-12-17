@@ -5,7 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'core/services/web_url_helper.dart';
+import 'features/auth/presentation/providers/auth_state_providers.dart';
 import 'features/auth/presentation/screens/auth_startup_gate.dart';
+import 'features/auth/presentation/screens/update_password_screen.dart';
 import 'features/auth/presentation/widgets/seller_only_gate.dart';
 import 'features/chat/presentation/screens/chat_inbox_screen.dart';
 import 'features/checkout/presentation/screens/cart_screen.dart';
@@ -53,16 +56,31 @@ void main() async {
     return;
   }
 
+  final initialRecovery = kIsWeb && uriIndicatesPasswordRecovery(Uri.base);
+  final initialPostResetLogin = kIsWeb && uriRequestsLoginAfterReset(Uri.base);
+
   await Supabase.initialize(
     url: supabaseUrl,
     publishableKey: supabasePublishableKey,
   );
 
+  if (initialPostResetLogin && !initialRecovery) {
+    WebUrlHelper.replacePath('/');
+  }
+
   if (kDebugMode) {
     unawaited(_checkSupabaseConnection());
   }
 
-  runApp(const ProviderScope(child: ThriftyApp()));
+  runApp(
+    ProviderScope(
+      overrides: [
+        initialPasswordRecoveryProvider.overrideWithValue(initialRecovery),
+        initialPostResetLoginProvider.overrideWithValue(initialPostResetLogin),
+      ],
+      child: const ThriftyApp(),
+    ),
+  );
 }
 
 Future<void> _checkSupabaseConnection() async {
@@ -81,18 +99,24 @@ Future<void> _checkSupabaseConnection() async {
   }
 }
 
-class ThriftyApp extends StatefulWidget {
+class ThriftyApp extends ConsumerStatefulWidget {
   const ThriftyApp({super.key});
 
   @override
-  State<ThriftyApp> createState() => _ThriftyAppState();
+  ConsumerState<ThriftyApp> createState() => _ThriftyAppState();
 }
 
-class _ThriftyAppState extends State<ThriftyApp> {
+class _ThriftyAppState extends ConsumerState<ThriftyApp> {
   final _navigatorKey = GlobalKey<NavigatorState>();
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<bool>(passwordRecoveryProvider, (prev, next) {
+      if (next && prev != true) {
+        _navigatorKey.currentState?.popUntil((route) => route.isFirst);
+      }
+    });
+
     return MaterialApp(
       navigatorKey: _navigatorKey,
       title: 'Thrifty',
@@ -122,6 +146,7 @@ class _ThriftyAppState extends State<ThriftyApp> {
         '/notifications': (context) => const NotificationsScreen(),
         '/settings': (context) => const SettingsScreen(),
         '/help': (context) => const HelpCenterScreen(),
+        '/update-password': (context) => const UpdatePasswordScreen(),
       },
     );
   }

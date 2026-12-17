@@ -11,7 +11,9 @@ const _resetGreen = Color(0xFF14532D);
 const _resetLine = Color(0xFFE5E3EF);
 
 class PasswordResetScreen extends ConsumerStatefulWidget {
-  const PasswordResetScreen({super.key});
+  const PasswordResetScreen({super.key, this.initialNotice});
+
+  final String? initialNotice;
 
   @override
   ConsumerState<PasswordResetScreen> createState() =>
@@ -24,6 +26,16 @@ class _PasswordResetScreenState extends ConsumerState<PasswordResetScreen> {
   bool _submitted = false;
   String? _statusMessage;
   bool _hasError = false;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialNotice != null && widget.initialNotice!.trim().isNotEmpty) {
+      _submitted = true;
+      _hasError = true;
+      _statusMessage = widget.initialNotice;
+    }
+  }
 
   @override
   void dispose() {
