@@ -204,6 +204,11 @@ class _CartItemCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final thumbUrl = product.imageUrls.isEmpty ? null : product.imageUrls.first;
+    // Cart rows are loaded without the buyer's location, so the distance is a
+    // placeholder. Show the pickup area instead of "Location not set".
+    final locality = product.distance.startsWith('Location not set')
+        ? product.pickupLocation
+        : product.distance;
     return Material(
       color: _surface,
       borderRadius: BorderRadius.circular(14),
@@ -276,7 +281,8 @@ class _CartItemCard extends ConsumerWidget {
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${product.formattedPrice} · Grade ${product.grade} · ${product.distance}',
+                      '${product.formattedPrice} · ${product.grade}'
+                      '${locality.isEmpty ? '' : ' · $locality'}',
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 12,
                         color: _muted,
