@@ -10,25 +10,25 @@
   "real_grade_labeled_items": 273,
   "metrics": {
     "category_accuracy": 0.8571428571428571,
-    "category_accuracy_single_view": 0.7857142857142857,
-    "category_accuracy_item_combined": 0.8571428571428571,
-    "category_macro_f1": 0.8452947052947053,
-    "grade_accuracy": 0.7142857142857143,
-    "grade_accuracy_item_combined": 0.7380952380952381,
-    "grade_binary_accuracy_ab_vs_cd": 0.8452380952380952,
-    "grade_within_one_accuracy": 0.9523809523809523,
+    "category_accuracy_single_view": 0.8452380952380952,
+    "category_accuracy_item_combined": 0.8809523809523809,
+    "category_macro_f1": 0.8461507936507936,
+    "grade_accuracy": 0.6904761904761905,
+    "grade_accuracy_item_combined": 0.7619047619047619,
+    "grade_binary_accuracy_ab_vs_cd": 0.8095238095238095,
+    "grade_within_one_accuracy": 0.8928571428571429,
     "grade_proxy_accuracy": null,
     "category_report": {
       "Shirt": {
-        "precision": 0.8666666666666667,
+        "precision": 0.8125,
         "recall": 0.65,
-        "f1-score": 0.7428571428571429,
+        "f1-score": 0.7222222222222222,
         "support": 20.0
       },
       "T-Shirt": {
-        "precision": 0.8333333333333334,
+        "precision": 0.9090909090909091,
         "recall": 1.0,
-        "f1-score": 0.9090909090909091,
+        "f1-score": 0.9523809523809523,
         "support": 20.0
       },
       "Pants": {
@@ -38,61 +38,61 @@
         "support": 26.0
       },
       "Jacket": {
-        "precision": 0.7142857142857143,
+        "precision": 0.6818181818181818,
         "recall": 0.8333333333333334,
-        "f1-score": 0.7692307692307693,
+        "f1-score": 0.75,
         "support": 18.0
       },
       "accuracy": 0.8571428571428571,
       "macro avg": {
-        "precision": 0.8535714285714286,
+        "precision": 0.8508522727272727,
         "recall": 0.8516025641025641,
-        "f1-score": 0.8452947052947053,
+        "f1-score": 0.8461507936507936,
         "support": 84.0
       },
       "weighted avg": {
-        "precision": 0.8673469387755103,
+        "precision": 0.865530303030303,
         "recall": 0.8571428571428571,
-        "f1-score": 0.8552989867275581,
+        "f1-score": 0.8565721844293274,
         "support": 84.0
       }
     },
     "grade_report": {
       "Grade A": {
-        "precision": 0.8333333333333334,
-        "recall": 0.8333333333333334,
-        "f1-score": 0.8333333333333334,
+        "precision": 0.8666666666666667,
+        "recall": 0.7222222222222222,
+        "f1-score": 0.7878787878787878,
         "support": 36.0
       },
       "Grade B": {
-        "precision": 0.6571428571428571,
-        "recall": 0.6764705882352942,
-        "f1-score": 0.6666666666666666,
+        "precision": 0.6428571428571429,
+        "recall": 0.7941176470588235,
+        "f1-score": 0.7105263157894737,
         "support": 34.0
       },
       "Grade C": {
-        "precision": 0.5,
-        "recall": 0.5,
-        "f1-score": 0.5,
+        "precision": 0.5714285714285714,
+        "recall": 0.4,
+        "f1-score": 0.47058823529411764,
         "support": 10.0
       },
       "Grade D": {
-        "precision": 0.6666666666666666,
-        "recall": 0.5,
-        "f1-score": 0.5714285714285714,
+        "precision": 0.2,
+        "recall": 0.25,
+        "f1-score": 0.2222222222222222,
         "support": 4.0
       },
-      "accuracy": 0.7142857142857143,
+      "accuracy": 0.6904761904761905,
       "macro avg": {
-        "precision": 0.6642857142857143,
-        "recall": 0.6274509803921569,
-        "f1-score": 0.6428571428571428,
+        "precision": 0.5702380952380952,
+        "recall": 0.5415849673202614,
+        "f1-score": 0.5478038902961504,
         "support": 84.0
       },
       "weighted avg": {
-        "precision": 0.7143990929705215,
-        "recall": 0.7142857142857143,
-        "f1-score": 0.7137188208616779,
+        "precision": 0.7091836734693878,
+        "recall": 0.6904761904761905,
+        "f1-score": 0.6918607421703397,
         "support": 84.0
       }
     }

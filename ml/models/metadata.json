@@ -23,9 +23,9 @@
   "grade_mode": "real_labels",
   "real_grade_eval_available": true,
   "test_category_accuracy": 0.8571,
-  "test_category_accuracy_single_view": 0.7857,
-  "test_category_accuracy_item_combined": 0.8571,
-  "test_grade_accuracy": 0.7143,
+  "test_category_accuracy_single_view": 0.8452,
+  "test_category_accuracy_item_combined": 0.881,
+  "test_grade_accuracy": 0.6905,
   "input_shape": [
     224,
     224,

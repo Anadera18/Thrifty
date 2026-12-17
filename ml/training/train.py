@@ -234,9 +234,11 @@ def build_tf_dataset(
             img = tf.image.random_flip_left_right(img)
             img = tf.image.random_flip_up_down(img)
 
-            # Mild color jitter; keep tight when supervising real condition grades
+            # Mild lighting jitter; stronger than before so condition head resists domain shift
             if grade_mode == 'real_labels':
-                img = tf.image.random_brightness(img, max_delta=0.04)
+                img = tf.image.random_brightness(img, max_delta=0.06)
+                img = tf.image.random_contrast(img, lower=0.92, upper=1.08)
+                img = tf.image.random_saturation(img, lower=0.92, upper=1.08)
             else:
                 img = tf.image.random_brightness(img, max_delta=0.10)
                 img = tf.image.random_contrast(img, lower=0.88, upper=1.12)
@@ -310,26 +312,28 @@ def build_multitask_model(
 
     base_model.trainable = False
     features = base_model(x, training=False)
+    # Drop correlated spatial regions so heads cannot memorize background grid/hanger artifacts
+    features = layers.SpatialDropout2D(0.20, name='spatial_dropout')(features)
 
     # Combine global average (silhouette/color) and max pooling (collars/buttons/defects)
     gap = layers.GlobalAveragePooling2D(name='global_avg_pooling')(features)
     gmp = layers.GlobalMaxPooling2D(name='global_max_pooling')(features)
     pooled = layers.Concatenate(name='feature_concat')([gap, gmp])
     pooled = layers.BatchNormalization(name='pooled_bn')(pooled)
-    pooled = layers.Dropout(0.35, name='pooled_dropout')(pooled)
+    pooled = layers.Dropout(0.45, name='pooled_dropout')(pooled)
 
-    reg = regularizers.l2(1e-4)
+    reg = regularizers.l2(2.5e-4)
 
-    # Head 1: Category Classification
-    cat_branch = layers.Dense(160, activation='relu', kernel_regularizer=reg, name='category_dense')(pooled)
+    # Head 1: Compact Category Classification head
+    cat_branch = layers.Dense(64, activation='relu', kernel_regularizer=reg, name='category_dense')(pooled)
     cat_branch = layers.BatchNormalization(name='category_bn')(cat_branch)
-    cat_branch = layers.Dropout(0.30, name='category_dropout')(cat_branch)
+    cat_branch = layers.Dropout(0.45, name='category_dropout')(cat_branch)
     cat_output = layers.Dense(len(CATEGORIES), activation='softmax', name='category_output')(cat_branch)
 
-    # Head 2: Condition Grading
-    grade_branch = layers.Dense(160, activation='relu', kernel_regularizer=reg, name='grade_dense')(pooled)
+    # Head 2: Strongly regularized Condition Grading head
+    grade_branch = layers.Dense(64, activation='relu', kernel_regularizer=reg, name='grade_dense')(pooled)
     grade_branch = layers.BatchNormalization(name='grade_bn')(grade_branch)
-    grade_branch = layers.Dropout(0.30, name='grade_dropout')(grade_branch)
+    grade_branch = layers.Dropout(0.50, name='grade_dropout')(grade_branch)
     grade_output = layers.Dense(len(GRADES), activation='softmax', name='grade_output')(grade_branch)
 
     model = models.Model(
@@ -342,10 +346,10 @@ def build_multitask_model(
 
 def compile_model(model: tf.keras.Model, learning_rate: float, grade_loss_weight: float) -> None:
     model.compile(
-        optimizer=tf.keras.optimizers.Adam(learning_rate=learning_rate),
+        optimizer=tf.keras.optimizers.Adam(learning_rate=learning_rate, clipnorm=1.0),
         loss={
-            'category_output': tf.keras.losses.CategoricalCrossentropy(label_smoothing=0.05),
-            'grade_output': tf.keras.losses.CategoricalCrossentropy(label_smoothing=0.05),
+            'category_output': tf.keras.losses.CategoricalCrossentropy(label_smoothing=0.08),
+            'grade_output': tf.keras.losses.CategoricalCrossentropy(label_smoothing=0.08),
         },
         loss_weights={
             'category_output': 1.0,
@@ -399,11 +403,11 @@ def main():
     parser.add_argument('--backbone', choices=['mobilenetv2', 'efficientnetb0'], default='mobilenetv2')
     parser.add_argument('--img-size', type=int, default=224)
     parser.add_argument('--batch-size', type=int, default=24)
-    parser.add_argument('--epochs-stage1', type=int, default=14)
-    parser.add_argument('--epochs-stage2', type=int, default=20)
-    parser.add_argument('--unfreeze-layers', type=int, default=30)
-    parser.add_argument('--lr-stage1', type=float, default=1e-3)
-    parser.add_argument('--lr-stage2', type=float, default=1.5e-5)
+    parser.add_argument('--epochs-stage1', type=int, default=10)
+    parser.add_argument('--epochs-stage2', type=int, default=16)
+    parser.add_argument('--unfreeze-layers', type=int, default=36)
+    parser.add_argument('--lr-stage1', type=float, default=6e-4)
+    parser.add_argument('--lr-stage2', type=float, default=2e-5)
     parser.add_argument('--no-tta-eval', action='store_true')
     args = parser.parse_args()
 
@@ -441,7 +445,7 @@ def main():
 
     if len(real_grade_train) >= 24 and train_grade_classes >= 2 and len(real_grade_val) >= 4 and eval_grade_classes >= 2:
         grade_mode = 'real_labels'
-        grade_loss_weight = 0.9
+        grade_loss_weight = 0.80
         print(f'Grade training mode: REAL LABELS ({len(real_grade_train)} train, {len(real_grade_val)} val, {len(real_grade_test)} test)')
 
         # Debias rare grades (e.g. Grade D/C) in TRAIN split ONLY by generating wear-augmented
@@ -542,7 +546,7 @@ def main():
         tf.keras.callbacks.ModelCheckpoint(
             best_ckpt, monitor=monitor_metric, mode='min', save_best_only=True, save_weights_only=True, verbose=1
         ),
-        tf.keras.callbacks.EarlyStopping(monitor=monitor_metric, mode='min', patience=5, restore_best_weights=True, verbose=1),
+        tf.keras.callbacks.EarlyStopping(monitor=monitor_metric, mode='min', patience=4, restore_best_weights=True, verbose=1),
         tf.keras.callbacks.ReduceLROnPlateau(monitor=monitor_metric, mode='min', factor=0.5, patience=2, min_lr=1e-5, verbose=1),
     ]
     h1 = model.fit(train_ds, validation_data=val_ds, epochs=args.epochs_stage1, callbacks=cb1, verbose=1)
@@ -565,7 +569,7 @@ def main():
         tf.keras.callbacks.ModelCheckpoint(
             best_ckpt, monitor=monitor_metric, mode='min', save_best_only=True, save_weights_only=True, verbose=1
         ),
-        tf.keras.callbacks.EarlyStopping(monitor=s2_monitor, mode=s2_mode, patience=7, restore_best_weights=True, verbose=1),
+        tf.keras.callbacks.EarlyStopping(monitor=s2_monitor, mode=s2_mode, patience=5, restore_best_weights=True, verbose=1),
         tf.keras.callbacks.ReduceLROnPlateau(monitor='val_loss', mode='min', factor=0.5, patience=3, min_lr=1e-6, verbose=1),
     ]
     h2 = model.fit(train_ds, validation_data=val_ds, epochs=args.epochs_stage2, callbacks=cb2, verbose=1)
