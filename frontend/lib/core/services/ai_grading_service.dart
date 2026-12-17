@@ -80,8 +80,9 @@ class AiGradingService {
   }
 
   /// Returns the primary ML service URL (or configured `--dart-define=AI_SERVICE_URL`).
+  /// Default port is 8001 because port 8000 is often occupied by other local tools.
   String get mlServiceUrl =>
-      _configuredAiUrl.isNotEmpty ? _configuredAiUrl : _hostBase(8000);
+      _configuredAiUrl.isNotEmpty ? _configuredAiUrl : _hostBase(8001);
 
   /// Returns the Express REST backend proxy URL (`http://localhost:5000` / `10.0.2.2:5000`).
   String get backendServiceUrl => _hostBase(5000);
