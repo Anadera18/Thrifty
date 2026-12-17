@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../providers/auth_state_providers.dart';
 
@@ -67,6 +68,21 @@ class _PasswordResetScreenState extends ConsumerState<PasswordResetScreen> {
         _hasError = false;
         _statusMessage =
             'Password reset instructions were sent to $email. Check your inbox and spam folder.';
+      });
+    } on AuthApiException catch (error) {
+      if (!mounted) return;
+      String friendly = error.message;
+      if (error.code == 'email_address_invalid') {
+        friendly =
+            'Email "$email" cannot receive reset links (blocked/bounced by email provider). Please use a real active email address.';
+      } else if (error.code == 'over_email_send_rate_limit') {
+        friendly =
+            'Too many reset emails sent recently. Please wait a few minutes and try again.';
+      }
+      setState(() {
+        _submitted = true;
+        _hasError = true;
+        _statusMessage = friendly;
       });
     } catch (error) {
       if (!mounted) return;
