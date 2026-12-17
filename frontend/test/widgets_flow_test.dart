@@ -4,14 +4,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:thrifty/core/models/product_model.dart';
 import 'package:thrifty/core/services/ai_grading_service.dart';
+import 'package:thrifty/core/services/supabase_auth_service.dart';
 import 'package:thrifty/core/state/cart_provider.dart';
 import 'package:thrifty/core/state/chat_provider.dart';
 import 'package:thrifty/core/state/notifications_provider.dart';
 import 'package:thrifty/core/state/orders_provider.dart';
 import 'package:thrifty/core/state/settings_provider.dart';
 import 'package:thrifty/features/auth/presentation/providers/auth_state_providers.dart';
+import 'package:thrifty/features/auth/presentation/screens/auth_startup_gate.dart';
 import 'package:thrifty/features/auth/presentation/screens/password_reset_screen.dart';
 import 'package:thrifty/features/auth/presentation/screens/register_screen.dart';
+import 'package:thrifty/features/auth/presentation/screens/update_password_screen.dart';
 import 'package:thrifty/features/chat/presentation/screens/chat_inbox_screen.dart';
 import 'package:thrifty/features/chat/presentation/screens/chat_with_seller_screen.dart';
 import 'package:thrifty/features/checkout/presentation/screens/cart_screen.dart';
@@ -642,5 +645,161 @@ void main() {
         await tester.pump(const Duration(seconds: 5));
       },
     );
+
+    test('Password recovery URI helpers recognize recovery and login flags', () {
+      expect(
+        uriIndicatesPasswordRecovery(
+          Uri.parse('http://localhost:8090/?mode=recovery&code=abc'),
+        ),
+        isTrue,
+      );
+      expect(
+        uriIndicatesPasswordRecovery(
+          Uri.parse(
+            'http://localhost:8090/#access_token=tok&type=recovery',
+          ),
+        ),
+        isTrue,
+      );
+      expect(
+        uriIndicatesPasswordRecovery(Uri.parse('http://localhost:8090/')),
+        isFalse,
+      );
+      expect(
+        uriRequestsLoginAfterReset(
+          Uri.parse('http://localhost:8090/?auth=login&reset=ok'),
+        ),
+        isTrue,
+      );
+      expect(
+        uriRequestsLoginAfterReset(Uri.parse('http://localhost:8090/')),
+        isFalse,
+      );
+    });
+
+    testWidgets(
+      'UpdatePasswordScreen validates, updates password, signs out, and loads LoginScreen',
+      (tester) async {
+        _setPhoneViewport(tester);
+        final fakeAuth = _FakeSupabaseAuthService();
+        const recoveryUser = User(
+          id: 'rec-user-1',
+          appMetadata: <String, dynamic>{},
+          userMetadata: <String, dynamic>{},
+          aud: 'authenticated',
+          email: 'tiara@example.com',
+          createdAt: '2026-12-17T00:00:00Z',
+        );
+        final container = ProviderContainer(
+          overrides: [
+            supabaseAuthServiceProvider.overrideWithValue(fakeAuth),
+            currentSupabaseUserProvider.overrideWithValue(recoveryUser),
+            initialPasswordRecoveryProvider.overrideWithValue(true),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: UpdatePasswordScreen()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Create new password'), findsOneWidget);
+        expect(find.text('tiara@example.com'), findsOneWidget);
+
+        await tester.enterText(find.byType(TextField).at(0), '123');
+        await tester.enterText(find.byType(TextField).at(1), '123');
+        await tester.tap(find.text('Update Password'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Password must be at least 6 characters.'),
+          findsOneWidget,
+        );
+
+        await tester.enterText(find.byType(TextField).at(0), 'newpass123');
+        await tester.enterText(find.byType(TextField).at(1), 'mismatch123');
+        await tester.tap(find.text('Update Password'));
+        await tester.pumpAndSettle();
+        expect(
+          find.text('Confirmation password does not match.'),
+          findsOneWidget,
+        );
+
+        await tester.enterText(find.byType(TextField).at(1), 'newpass123');
+        await tester.tap(find.text('Update Password'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 700));
+        await tester.pumpAndSettle();
+
+        expect(fakeAuth.updatedPassword, 'newpass123');
+        expect(fakeAuth.signOutCount, 1);
+        expect(container.read(passwordRecoveryProvider), isFalse);
+        expect(find.text('Log In'), findsOneWidget);
+        expect(
+          find.text('Password updated! Please log in with your new password.'),
+          findsOneWidget,
+        );
+        expect(find.text('tiara@example.com'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'AuthStartupGate opens UpdatePasswordScreen when passwordRecovery is active',
+      (tester) async {
+        _setPhoneViewport(tester);
+        const recoveryUser = User(
+          id: 'rec-user-2',
+          appMetadata: <String, dynamic>{},
+          userMetadata: <String, dynamic>{},
+          aud: 'authenticated',
+          email: 'reset.user@example.com',
+          createdAt: '2026-12-17T00:00:00Z',
+        );
+        final container = ProviderContainer(
+          overrides: [
+            authStateProvider.overrideWithValue(
+              AsyncValue.data(
+                AuthState(
+                  AuthChangeEvent.passwordRecovery,
+                  null,
+                ),
+              ),
+            ),
+            currentSupabaseUserProvider.overrideWithValue(recoveryUser),
+            initialPasswordRecoveryProvider.overrideWithValue(true),
+          ],
+        );
+        addTearDown(container.dispose);
+
+        await tester.pumpWidget(
+          UncontrolledProviderScope(
+            container: container,
+            child: const MaterialApp(home: AuthStartupGate()),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Create new password'), findsOneWidget);
+        expect(find.text('reset.user@example.com'), findsOneWidget);
+      },
+    );
   });
+}
+
+class _FakeSupabaseAuthService extends SupabaseAuthService {
+  String? updatedPassword;
+  int signOutCount = 0;
+
+  @override
+  Future<void> changePassword(String newPassword) async {
+    updatedPassword = newPassword;
+  }
+
+  @override
+  Future<void> signOut() async {
+    signOutCount += 1;
+  }
 }
