@@ -1,5 +1,6 @@
 import 'dart:convert';
 import 'dart:io' show Platform;
+import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
@@ -191,7 +192,7 @@ class AiGradingService {
 
     final mean = sampled > 0 ? (sum / sampled) : 128.0;
     final variance = sampled > 0 ? ((sumSq / sampled) - (mean * mean)) : 400.0;
-    final stdDev = variance > 0 ? (variance > 0 ? variance : 0) : 100.0;
+    final stdDev = variance > 0 ? math.sqrt(variance) : 0.0;
 
     // Determine category
     final detectedCategory = (hint != null && hint.isNotEmpty && hint != 'Select Category')
