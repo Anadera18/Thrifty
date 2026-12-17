@@ -9,26 +9,26 @@
   "real_grade_eval_available": true,
   "real_grade_labeled_items": 273,
   "metrics": {
-    "category_accuracy": 0.8571428571428571,
-    "category_accuracy_single_view": 0.8452380952380952,
-    "category_accuracy_item_combined": 0.8809523809523809,
-    "category_macro_f1": 0.8461507936507936,
-    "grade_accuracy": 0.6904761904761905,
-    "grade_accuracy_item_combined": 0.7619047619047619,
-    "grade_binary_accuracy_ab_vs_cd": 0.8095238095238095,
-    "grade_within_one_accuracy": 0.8928571428571429,
+    "category_accuracy": 0.8333333333333334,
+    "category_accuracy_single_view": 0.8333333333333334,
+    "category_accuracy_item_combined": 0.8571428571428571,
+    "category_macro_f1": 0.8189867109634552,
+    "grade_accuracy": 0.6785714285714286,
+    "grade_accuracy_item_combined": 0.6904761904761905,
+    "grade_binary_accuracy_ab_vs_cd": 0.7857142857142857,
+    "grade_within_one_accuracy": 0.9047619047619048,
     "grade_proxy_accuracy": null,
     "category_report": {
       "Shirt": {
-        "precision": 0.8125,
-        "recall": 0.65,
-        "f1-score": 0.7222222222222222,
+        "precision": 0.8,
+        "recall": 0.6,
+        "f1-score": 0.6857142857142857,
         "support": 20.0
       },
       "T-Shirt": {
-        "precision": 0.9090909090909091,
+        "precision": 0.8695652173913043,
         "recall": 1.0,
-        "f1-score": 0.9523809523809523,
+        "f1-score": 0.9302325581395349,
         "support": 20.0
       },
       "Pants": {
@@ -38,61 +38,61 @@
         "support": 26.0
       },
       "Jacket": {
-        "precision": 0.6818181818181818,
-        "recall": 0.8333333333333334,
-        "f1-score": 0.75,
+        "precision": 0.6363636363636364,
+        "recall": 0.7777777777777778,
+        "f1-score": 0.7,
         "support": 18.0
       },
-      "accuracy": 0.8571428571428571,
+      "accuracy": 0.8333333333333334,
       "macro avg": {
-        "precision": 0.8508522727272727,
-        "recall": 0.8516025641025641,
-        "f1-score": 0.8461507936507936,
+        "precision": 0.8264822134387352,
+        "recall": 0.8252136752136752,
+        "f1-score": 0.8189867109634552,
         "support": 84.0
       },
       "weighted avg": {
-        "precision": 0.865530303030303,
-        "recall": 0.8571428571428571,
-        "f1-score": 0.8565721844293274,
+        "precision": 0.8434029738377565,
+        "recall": 0.8333333333333334,
+        "f1-score": 0.8318921056794811,
         "support": 84.0
       }
     },
     "grade_report": {
       "Grade A": {
-        "precision": 0.8666666666666667,
-        "recall": 0.7222222222222222,
-        "f1-score": 0.7878787878787878,
+        "precision": 0.8484848484848485,
+        "recall": 0.7777777777777778,
+        "f1-score": 0.8115942028985508,
         "support": 36.0
       },
       "Grade B": {
-        "precision": 0.6428571428571429,
-        "recall": 0.7941176470588235,
-        "f1-score": 0.7105263157894737,
+        "precision": 0.6666666666666666,
+        "recall": 0.6470588235294118,
+        "f1-score": 0.6567164179104478,
         "support": 34.0
       },
       "Grade C": {
-        "precision": 0.5714285714285714,
-        "recall": 0.4,
-        "f1-score": 0.47058823529411764,
+        "precision": 0.4166666666666667,
+        "recall": 0.5,
+        "f1-score": 0.45454545454545453,
         "support": 10.0
       },
       "Grade D": {
-        "precision": 0.2,
-        "recall": 0.25,
-        "f1-score": 0.2222222222222222,
+        "precision": 0.3333333333333333,
+        "recall": 0.5,
+        "f1-score": 0.4,
         "support": 4.0
       },
-      "accuracy": 0.6904761904761905,
+      "accuracy": 0.6785714285714286,
       "macro avg": {
-        "precision": 0.5702380952380952,
-        "recall": 0.5415849673202614,
-        "f1-score": 0.5478038902961504,
+        "precision": 0.5662878787878788,
+        "recall": 0.6062091503267975,
+        "f1-score": 0.5807140188386133,
         "support": 84.0
       },
       "weighted avg": {
-        "precision": 0.7091836734693878,
-        "recall": 0.6904761904761905,
-        "f1-score": 0.6918607421703397,
+        "precision": 0.698953823953824,
+        "recall": 0.6785714285714286,
+        "f1-score": 0.6868000483185428,
         "support": 84.0
       }
     }

@@ -234,15 +234,20 @@ def build_tf_dataset(
             img = tf.image.random_flip_left_right(img)
             img = tf.image.random_flip_up_down(img)
 
-            # Mild lighting jitter; stronger than before so condition head resists domain shift
+            # Diverse lighting & exposure augmentation (warm/cool cast, brightness, contrast, gamma)
+            # so indoor store lights, shadows, and daylight don't skew category or condition grade.
             if grade_mode == 'real_labels':
-                img = tf.image.random_brightness(img, max_delta=0.06)
-                img = tf.image.random_contrast(img, lower=0.92, upper=1.08)
-                img = tf.image.random_saturation(img, lower=0.92, upper=1.08)
+                img = tf.image.random_brightness(img, max_delta=0.14)
+                img = tf.image.random_contrast(img, lower=0.82, upper=1.18)
+                img = tf.image.random_saturation(img, lower=0.85, upper=1.15)
+                img = tf.image.random_hue(img, max_delta=0.03)
+                gamma = tf.random.uniform([], 0.85, 1.18)
+                img = tf.pow(tf.clip_by_value(img, 1e-5, 1.0), gamma)
             else:
-                img = tf.image.random_brightness(img, max_delta=0.10)
-                img = tf.image.random_contrast(img, lower=0.88, upper=1.12)
-                img = tf.image.random_saturation(img, lower=0.88, upper=1.12)
+                img = tf.image.random_brightness(img, max_delta=0.16)
+                img = tf.image.random_contrast(img, lower=0.80, upper=1.20)
+                img = tf.image.random_saturation(img, lower=0.82, upper=1.18)
+                img = tf.image.random_hue(img, max_delta=0.04)
 
             # Random cutout box (35% chance) to reduce reliance on background grid
             do_cutout = tf.random.uniform([]) < 0.35
