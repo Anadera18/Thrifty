@@ -3,7 +3,7 @@
  * Bridges client requests with the Python ML microservice (EfficientNetV2 / MobileNetV2).
  */
 
-const ML_SERVICE_URL = process.env.ML_SERVICE_URL || 'http://127.0.0.1:8000';
+const ML_SERVICE_URL = process.env.ML_SERVICE_URL || 'http://127.0.0.1:8001';
 
 const GRADE_METADATA = {
   'Grade A': {
