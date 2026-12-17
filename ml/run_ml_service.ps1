@@ -1,4 +1,5 @@
 # Thrifty ML Service Runner PowerShell Script
+param([int]$Port = 8001)
 $ErrorActionPreference = "Stop"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 Set-Location $ScriptDir
@@ -17,8 +18,8 @@ Write-Host "===================================================" -ForegroundColo
 Write-Host "  Thrifty AI Grading & Classification Service     " -ForegroundColor Cyan
 Write-Host "===================================================" -ForegroundColor Green
 Write-Host "Using Python: $PythonCmd" -ForegroundColor Yellow
-Write-Host "API running at: http://localhost:8000" -ForegroundColor Green
-Write-Host "Swagger Docs:   http://localhost:8000/docs" -ForegroundColor Yellow
+Write-Host "API running at: http://localhost:$Port" -ForegroundColor Green
+Write-Host "Swagger Docs:   http://localhost:$Port/docs" -ForegroundColor Yellow
 Write-Host ""
 
-& $PythonCmd -m uvicorn service.app:app --host 0.0.0.0 --port 8000 --reload
+& $PythonCmd -m uvicorn service.app:app --host 0.0.0.0 --port $Port --reload

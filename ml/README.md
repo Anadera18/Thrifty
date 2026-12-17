@@ -92,8 +92,8 @@ Buka `http://127.0.0.1:8501` di browser (`1`–`4` Kategori, `A/B/C/D` Grade, `�
 ```powershell
 .\ml\run_ml_service.ps1
 ```
-- API Base URL: `http://localhost:8000`
-- Swagger UI: `http://localhost:8000/docs`
+- API Base URL: `http://localhost:8001`
+- Swagger UI: `http://localhost:8001/docs`
 - Endpoint:
   - `POST /predict` — inferensi 1 foto dengan 4-view TTA
   - `POST /predict-multi` — menggabungkan beberapa foto (mis. depan + belakang) dari barang yang sama

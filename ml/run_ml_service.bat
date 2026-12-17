@@ -17,10 +17,12 @@ if %ERRORLEVEL% NEQ 0 (
     )
 )
 
+if "%PORT%"=="" set PORT=8001
+
 echo Using Python: %PYTHON_CMD%
-echo Serving ML Microservice on http://localhost:8000
-echo Swagger documentation: http://localhost:8000/docs
+echo Serving ML Microservice on http://localhost:%PORT%
+echo Swagger documentation: http://localhost:%PORT%/docs
 echo.
 
-%PYTHON_CMD% -m uvicorn service.app:app --host 0.0.0.0 --port 8000 --reload
+%PYTHON_CMD% -m uvicorn service.app:app --host 0.0.0.0 --port %PORT% --reload
 pause

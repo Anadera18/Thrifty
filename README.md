@@ -21,7 +21,7 @@ Location-Based Secondhand Fashion Marketplace with AI-Powered Clothing Condition
 .\ml\run_ml_service.ps1
 # Atau klik ganda: ml\run_ml_service.bat
 ```
-Akses Swagger documentation di [http://localhost:8000/docs](http://localhost:8000/docs).
+Akses Swagger documentation di [http://localhost:8001/docs](http://localhost:8001/docs).
 
 ### 2. Menjalankan Flutter App
 ```powershell
