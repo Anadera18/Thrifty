@@ -806,7 +806,7 @@ void main() {
           overrides: [
             authStateProvider.overrideWithValue(
               AsyncValue.data(
-                AuthState(
+                const AuthState(
                   AuthChangeEvent.passwordRecovery,
                   null,
                 ),
