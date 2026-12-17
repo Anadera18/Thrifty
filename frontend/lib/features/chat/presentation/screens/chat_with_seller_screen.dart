@@ -14,9 +14,20 @@ const _muted = Color(0xFF5B6270);
 const _line = Color(0xFFE5E3EF);
 
 class ChatWithSellerScreen extends ConsumerStatefulWidget {
-  const ChatWithSellerScreen({super.key, required this.product});
+  const ChatWithSellerScreen({
+    super.key,
+    required this.product,
+    this.threadId,
+    this.peerId,
+    this.peerName,
+    this.peerAvatar,
+  });
 
   final ProductDetailsData product;
+  final String? threadId;
+  final String? peerId;
+  final String? peerName;
+  final String? peerAvatar;
 
   @override
   ConsumerState<ChatWithSellerScreen> createState() =>
@@ -33,7 +44,14 @@ class _ChatWithSellerScreenState extends ConsumerState<ChatWithSellerScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final notifier = ref.read(chatInboxProvider.notifier);
-      final thread = notifier.ensureThread(widget.product);
+      notifier.refreshFromSupabase();
+      final thread = notifier.ensureThread(
+        widget.product,
+        threadId: widget.threadId,
+        peerId: widget.peerId,
+        peerName: widget.peerName,
+        peerAvatar: widget.peerAvatar,
+      );
       notifier.markThreadRead(thread.threadId);
     });
   }
@@ -49,7 +67,8 @@ class _ChatWithSellerScreenState extends ConsumerState<ChatWithSellerScreen> {
   Widget build(BuildContext context) {
     final product = widget.product;
     final threads = ref.watch(chatInboxProvider);
-    final threadId = ref.read(chatInboxProvider.notifier).threadIdFor(product);
+    final notifier = ref.read(chatInboxProvider.notifier);
+    final threadId = widget.threadId ?? notifier.threadIdFor(product);
     ChatThread? activeThread;
     for (final thread in threads) {
       if (thread.threadId == threadId) {
@@ -58,21 +77,39 @@ class _ChatWithSellerScreenState extends ConsumerState<ChatWithSellerScreen> {
       }
     }
 
-    final messages =
-        activeThread?.messages ??
-        [
-          ChatMessageEntry(
-            text:
-                'Hi! Thanks for checking out "${product.name}". Feel free to ask about condition or meetup time.',
-            fromCurrentUser: false,
-            sentAt: DateTime.now(),
-          ),
-        ];
+    final isOwnProduct = notifier.isOwnProduct(product);
+    final canSend = activeThread != null
+        ? notifier.canSendInThread(activeThread)
+        : notifier.canInitiateProductChat(product);
 
-    final sellerName =
-        product.sellerName.trim().isEmpty ? 'Seller' : product.sellerName.trim();
-    final sellerAvatar =
-        product.sellerAvatar.trim().isEmpty ? 'S' : product.sellerAvatar.trim();
+    final messages = activeThread?.messages ??
+        (isOwnProduct
+            ? const <ChatMessageEntry>[]
+            : [
+                ChatMessageEntry(
+                  text:
+                      'Hi! Thanks for checking out "${product.name}". Feel free to ask about condition or meetup time.',
+                  fromCurrentUser: false,
+                  sentAt: DateTime.now(),
+                  isSystemGreeting: true,
+                ),
+              ]);
+
+    final rawName = (widget.peerName != null && widget.peerName!.trim().isNotEmpty)
+        ? widget.peerName!.trim()
+        : (activeThread != null && activeThread.peerName.trim().isNotEmpty
+            ? activeThread.peerName.trim()
+            : product.sellerName.trim());
+    final peerName = rawName.isEmpty ? (isOwnProduct ? 'Buyer' : 'Seller') : rawName;
+    final rawAvatar =
+        (widget.peerAvatar != null && widget.peerAvatar!.trim().isNotEmpty)
+            ? widget.peerAvatar!.trim()
+            : (activeThread != null && activeThread.peerAvatar.trim().isNotEmpty
+                ? activeThread.peerAvatar.trim()
+                : product.sellerAvatar.trim());
+    final peerAvatar = rawAvatar.isEmpty
+        ? (peerName.isNotEmpty ? peerName[0].toUpperCase() : 'S')
+        : rawAvatar;
 
     return Scaffold(
       backgroundColor: _bg,
@@ -86,23 +123,25 @@ class _ChatWithSellerScreenState extends ConsumerState<ChatWithSellerScreen> {
         titleSpacing: 0,
         title: InkWell(
           borderRadius: BorderRadius.circular(10),
-          onTap: () => Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => SellerStoreScreen(
-                sellerId: product.sellerId,
-                sellerName: sellerName,
-                sellerAvatar: sellerAvatar,
-                pickupLocation: product.pickupLocation,
-              ),
-            ),
-          ),
+          onTap: isOwnProduct
+              ? null
+              : () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => SellerStoreScreen(
+                        sellerId: product.sellerId,
+                        sellerName: peerName,
+                        sellerAvatar: peerAvatar,
+                        pickupLocation: product.pickupLocation,
+                      ),
+                    ),
+                  ),
           child: Row(
             children: [
               CircleAvatar(
                 radius: 19,
                 backgroundColor: _teal,
                 child: Text(
-                  sellerAvatar,
+                  peerAvatar,
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 12,
@@ -116,7 +155,7 @@ class _ChatWithSellerScreenState extends ConsumerState<ChatWithSellerScreen> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      sellerName,
+                      peerName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.plusJakartaSans(
@@ -126,7 +165,9 @@ class _ChatWithSellerScreenState extends ConsumerState<ChatWithSellerScreen> {
                       ),
                     ),
                     Text(
-                      'Seller · ${product.pickupLocation}',
+                      isOwnProduct
+                          ? 'Buyer · ${product.name}'
+                          : 'Seller · ${product.pickupLocation}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: GoogleFonts.plusJakartaSans(
@@ -204,7 +245,10 @@ class _ChatWithSellerScreenState extends ConsumerState<ChatWithSellerScreen> {
               },
             ),
           ),
-          _composer(),
+          if (canSend)
+            _composer(isOwnProduct: isOwnProduct)
+          else
+            _blockedComposerNotice(isOwnProduct: isOwnProduct),
         ],
       ),
     );
@@ -306,7 +350,30 @@ class _ChatWithSellerScreenState extends ConsumerState<ChatWithSellerScreen> {
     ),
   );
 
-  Widget _composer() => SafeArea(
+  Widget _blockedComposerNotice({required bool isOwnProduct}) => SafeArea(
+    top: false,
+    child: Container(
+      width: double.infinity,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: _line)),
+      ),
+      child: Text(
+        isOwnProduct
+            ? 'Sellers can only reply after a buyer sends a message about this product.'
+            : 'Chat is only available for active product listings.',
+        textAlign: TextAlign.center,
+        style: GoogleFonts.plusJakartaSans(
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: _muted,
+        ),
+      ),
+    ),
+  );
+
+  Widget _composer({required bool isOwnProduct}) => SafeArea(
     top: false,
     child: Container(
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
@@ -324,7 +391,9 @@ class _ChatWithSellerScreenState extends ConsumerState<ChatWithSellerScreen> {
               maxLines: 4,
               onSubmitted: (_) => _sendMessage(),
               decoration: InputDecoration(
-                hintText: 'Message the seller...',
+                hintText: isOwnProduct
+                    ? 'Reply to buyer...'
+                    : 'Message the seller...',
                 hintStyle: GoogleFonts.plusJakartaSans(
                   fontSize: 12,
                   color: _muted,
@@ -357,7 +426,12 @@ class _ChatWithSellerScreenState extends ConsumerState<ChatWithSellerScreen> {
     final text = _messageController.text.trim();
     if (text.isEmpty) return;
     _messageController.clear();
-    await ref.read(chatInboxProvider.notifier).sendMessage(widget.product, text);
+    await ref.read(chatInboxProvider.notifier).sendMessage(
+          widget.product,
+          text,
+          threadId: widget.threadId,
+          recipientId: widget.peerId,
+        );
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_scrollController.hasClients) {
         _scrollController.animateTo(

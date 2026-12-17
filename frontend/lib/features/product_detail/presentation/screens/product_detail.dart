@@ -6,6 +6,7 @@ import 'package:latlong2/latlong.dart';
 
 import '../../../../core/models/product_model.dart';
 import '../../../../core/state/cart_provider.dart';
+import '../../../../core/state/chat_provider.dart';
 import '../../../../shared/config/map_config.dart';
 import '../../../../shared/widgets/app_network_image.dart';
 import '../../../../shared/widgets/osm_map_view.dart';
@@ -420,79 +421,98 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
               ),
             ],
           ),
-          child: Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed:
-                      widget.onAddToCart ??
-                      () {
-                        final added = ref
-                            .read(cartProvider.notifier)
-                            .add(product.toModel());
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(
-                            content: Text(
-                              added
-                                  ? '${product.name} added to your cart.'
-                                  : 'This item is already in your cart.',
-                            ),
-                            action: SnackBarAction(
-                              label: 'Cart',
-                              onPressed: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => const CartScreen(),
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                  icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
-                  label: Text(
-                    'Add to cart',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: _teal,
-                    side: const BorderSide(color: _teal),
-                    minimumSize: const Size(0, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => ChatWithSellerScreen(product: product),
-                    ),
-                  ),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: _teal,
-                    foregroundColor: Colors.white,
-                    minimumSize: const Size(0, 48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+          child: ref.read(chatInboxProvider.notifier).isOwnProduct(product)
+              ? Container(
+                  width: double.infinity,
+                  height: 48,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: _cyan.withValues(alpha: 0.45),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: _line),
                   ),
                   child: Text(
-                    'Chat with seller',
+                    'Your Listing · You cannot chat or buy your own item',
                     style: GoogleFonts.plusJakartaSans(
                       fontSize: 12,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
+                      color: _teal,
                     ),
                   ),
+                )
+              : Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed:
+                            widget.onAddToCart ??
+                            () {
+                              final added = ref
+                                  .read(cartProvider.notifier)
+                                  .add(product.toModel());
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text(
+                                    added
+                                        ? '${product.name} added to your cart.'
+                                        : 'This item is already in your cart.',
+                                  ),
+                                  action: SnackBarAction(
+                                    label: 'Cart',
+                                    onPressed: () => Navigator.of(context).push(
+                                      MaterialPageRoute(
+                                        builder: (_) => const CartScreen(),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                        icon: const Icon(Icons.add_shopping_cart_rounded, size: 18),
+                        label: Text(
+                          'Add to cart',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _teal,
+                          side: const BorderSide(color: _teal),
+                          minimumSize: const Size(0, 48),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: FilledButton(
+                        onPressed: () => Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => ChatWithSellerScreen(product: product),
+                          ),
+                        ),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _teal,
+                          foregroundColor: Colors.white,
+                          minimumSize: const Size(0, 48),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        child: Text(
+                          'Chat with seller',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
-              ),
-            ],
-          ),
         ),
       ),
     );

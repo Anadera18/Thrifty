@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -10,11 +9,13 @@ class ChatMessageEntry {
     required this.text,
     required this.fromCurrentUser,
     required this.sentAt,
+    this.isSystemGreeting = false,
   });
 
   final String text;
   final bool fromCurrentUser;
   final DateTime sentAt;
+  final bool isSystemGreeting;
 }
 
 class ChatThread {
@@ -24,6 +25,7 @@ class ChatThread {
     required this.peerName,
     required this.peerAvatar,
     required this.messages,
+    this.peerId = '',
     this.unreadCount = 0,
   });
 
@@ -32,58 +34,137 @@ class ChatThread {
   final String peerName;
   final String peerAvatar;
   final List<ChatMessageEntry> messages;
+  final String peerId;
   final int unreadCount;
 
   ChatMessageEntry? get lastMessage =>
       messages.isEmpty ? null : messages.last;
 
+  bool get hasBuyerMessage =>
+      messages.any((m) => !m.isSystemGreeting);
+
   ChatThread copyWith({
     List<ChatMessageEntry>? messages,
     int? unreadCount,
+    String? peerId,
+    String? peerName,
+    String? peerAvatar,
   }) => ChatThread(
     threadId: threadId,
     product: product,
-    peerName: peerName,
-    peerAvatar: peerAvatar,
+    peerName: peerName ?? this.peerName,
+    peerAvatar: peerAvatar ?? this.peerAvatar,
     messages: messages ?? this.messages,
+    peerId: peerId ?? this.peerId,
     unreadCount: unreadCount ?? this.unreadCount,
   );
 }
 
 class ChatInboxNotifier extends Notifier<List<ChatThread>> {
-  @override
-  List<ChatThread> build() => const <ChatThread>[];
+  RealtimeChannel? _channel;
+  String? _subscribedUserId;
 
-  String threadIdFor(ProductDetailsData product) {
+  @override
+  List<ChatThread> build() {
+    ref.onDispose(() {
+      _unsubscribeRealtime();
+    });
+    return const <ChatThread>[];
+  }
+
+  User? _safeCurrentUser() {
+    try {
+      return Supabase.instance.client.auth.currentUser;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  bool isOwnProduct(ProductDetailsData product) {
+    final user = _safeCurrentUser();
+    if (user == null || product.sellerId.isEmpty) return false;
+    return user.id == product.sellerId;
+  }
+
+  bool canInitiateProductChat(ProductDetailsData product) {
+    if (product.id.trim().isEmpty) return false;
+    if (isOwnProduct(product)) return false;
+    return true;
+  }
+
+  bool canSendInThread(ChatThread thread) {
+    if (thread.product.id.trim().isEmpty) return false;
+    final user = _safeCurrentUser();
+    if (user == null) return !isOwnProduct(thread.product);
+    if (thread.peerId.isNotEmpty && thread.peerId == user.id) return false;
+    // Seller cannot initiate a conversation on their own; they can only reply
+    // once a buyer has started the product thread.
+    if (thread.product.sellerId == user.id) {
+      return thread.messages.any((m) => !m.fromCurrentUser && !m.isSystemGreeting);
+    }
+    return true;
+  }
+
+  String threadIdFor(
+    ProductDetailsData product, {
+    String? buyerId,
+  }) {
     final seller = product.sellerId.isNotEmpty
         ? product.sellerId
         : product.sellerName;
+    final buyer = (buyerId != null && buyerId.isNotEmpty)
+        ? buyerId
+        : (_safeCurrentUser()?.id ?? 'buyer');
     final prod = product.id.isNotEmpty ? product.id : product.name;
-    return '${seller}__$prod';
+    return '${seller}__${buyer}__$prod';
   }
 
-  ChatThread ensureThread(ProductDetailsData product) {
-    final tid = threadIdFor(product);
+  ChatThread ensureThread(
+    ProductDetailsData product, {
+    String? threadId,
+    String? peerId,
+    String? peerName,
+    String? peerAvatar,
+  }) {
+    final tid = threadId ?? threadIdFor(product);
     for (final existing in state) {
       if (existing.threadId == tid) return existing;
     }
-    final sellerName =
-        product.sellerName.trim().isEmpty ? 'Seller' : product.sellerName.trim();
+    final resolvedPeerId = (peerId != null && peerId.isNotEmpty)
+        ? peerId
+        : product.sellerId;
+    final resolvedName = (peerName != null && peerName.trim().isNotEmpty)
+        ? peerName.trim()
+        : (product.sellerName.trim().isEmpty
+            ? 'Seller'
+            : product.sellerName.trim());
+    final resolvedAvatar = (peerAvatar != null && peerAvatar.trim().isNotEmpty)
+        ? peerAvatar.trim()
+        : (resolvedName.isNotEmpty ? resolvedName[0].toUpperCase() : 'S');
+
+    final isSellerViewing = isOwnProduct(product);
     final thread = ChatThread(
       threadId: tid,
       product: product,
-      peerName: sellerName,
-      peerAvatar: product.sellerAvatar,
-      messages: [
-        ChatMessageEntry(
-          text:
-              'Hi! Thanks for checking out "${product.name}". Feel free to ask about condition or meetup time.',
-          fromCurrentUser: false,
-          sentAt: DateTime.now(),
-        ),
-      ],
+      peerId: resolvedPeerId,
+      peerName: resolvedName,
+      peerAvatar: resolvedAvatar,
+      messages: isSellerViewing
+          ? const []
+          : [
+              ChatMessageEntry(
+                text:
+                    'Hi! Thanks for checking out "${product.name}". Feel free to ask about condition or meetup time.',
+                fromCurrentUser: false,
+                sentAt: DateTime.now(),
+                isSystemGreeting: true,
+              ),
+            ],
     );
-    state = List.unmodifiable([thread, ...state]);
+    // Do not persist an empty seller-side thread into inbox state.
+    if (!isSellerViewing) {
+      state = List.unmodifiable([thread, ...state]);
+    }
     return thread;
   }
 
@@ -93,11 +174,36 @@ class ChatInboxNotifier extends Notifier<List<ChatThread>> {
     );
   }
 
-  Future<void> sendMessage(ProductDetailsData product, String text) async {
+  Future<void> sendMessage(
+    ProductDetailsData product,
+    String text, {
+    String? threadId,
+    String? recipientId,
+  }) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return;
+    if (product.id.trim().isEmpty) return;
 
-    final thread = ensureThread(product);
+    final user = _safeCurrentUser();
+    final thread = ensureThread(
+      product,
+      threadId: threadId,
+      peerId: recipientId,
+    );
+
+    if (user != null) {
+      final targetRecipient = (recipientId != null && recipientId.isNotEmpty)
+          ? recipientId
+          : (thread.peerId.isNotEmpty ? thread.peerId : product.sellerId);
+      if (targetRecipient.isEmpty || targetRecipient == user.id) return;
+      if (product.sellerId == user.id &&
+          !thread.messages.any((m) => !m.fromCurrentUser && !m.isSystemGreeting)) {
+        return;
+      }
+    } else if (isOwnProduct(product)) {
+      return;
+    }
+
     final nextMessages = [
       ...thread.messages,
       ChatMessageEntry(
@@ -107,7 +213,10 @@ class ChatInboxNotifier extends Notifier<List<ChatThread>> {
       ),
     ];
 
-    final updated = thread.copyWith(messages: List.unmodifiable(nextMessages), unreadCount: 0);
+    final updated = thread.copyWith(
+      messages: List.unmodifiable(nextMessages),
+      unreadCount: 0,
+    );
     state = List.unmodifiable([
       updated,
       ...state.where((t) => t.threadId != thread.threadId),
@@ -115,22 +224,69 @@ class ChatInboxNotifier extends Notifier<List<ChatThread>> {
 
     try {
       final client = Supabase.instance.client;
-      final user = client.auth.currentUser;
       if (user != null) {
+        final targetRecipient = (recipientId != null && recipientId.isNotEmpty)
+            ? recipientId
+            : (thread.peerId.isNotEmpty ? thread.peerId : product.sellerId);
         await client.from('messages').insert({
           'thread_id': thread.threadId,
-          'product_id': product.id.isNotEmpty ? product.id : null,
+          'product_id': product.id,
           'sender_id': user.id,
-          'recipient_id': product.sellerId.isNotEmpty ? product.sellerId : null,
+          'recipient_id': targetRecipient,
           'body': trimmed,
         });
       }
     } catch (_) {
-      // Optional table not provisioned yet; in-app thread remains active.
+      // Optional offline/RLS guard; realtime refresh reconciles state.
     }
   }
 
-  Future<void> refreshFromSupabase() async {
+  void startRealtime() {
+    try {
+      final client = Supabase.instance.client;
+      final user = client.auth.currentUser;
+      if (user == null) return;
+      if (_channel != null && _subscribedUserId == user.id) return;
+
+      _unsubscribeRealtime();
+      _subscribedUserId = user.id;
+
+      _channel = client
+          .channel('public:messages:${user.id}')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: 'public',
+            table: 'messages',
+            callback: (payload) {
+              final row = payload.newRecord;
+              final senderId = row['sender_id']?.toString() ?? '';
+              final recipientId = row['recipient_id']?.toString() ?? '';
+              if (senderId != user.id && recipientId != user.id) return;
+              refreshFromSupabase(markUnreadForThreadId: senderId != user.id
+                  ? row['thread_id']?.toString()
+                  : null);
+            },
+          )
+          .subscribe();
+    } catch (_) {
+      // Supabase not initialized in widget tests.
+    }
+  }
+
+  void _unsubscribeRealtime() {
+    try {
+      if (_channel != null) {
+        Supabase.instance.client.removeChannel(_channel!);
+      }
+    } catch (_) {
+      // Ignore cleanup errors.
+    }
+    _channel = null;
+    _subscribedUserId = null;
+  }
+
+  Future<void> refreshFromSupabase({String? markUnreadForThreadId}) async {
+    startRealtime();
     try {
       final client = Supabase.instance.client;
       final user = client.auth.currentUser;
@@ -139,6 +295,7 @@ class ChatInboxNotifier extends Notifier<List<ChatThread>> {
       final rows = await client
           .from('messages')
           .select()
+          .or('sender_id.eq.${user.id},recipient_id.eq.${user.id}')
           .order('created_at', ascending: true);
       if (rows.isEmpty) return;
 
@@ -161,6 +318,35 @@ class ChatInboxNotifier extends Notifier<List<ChatThread>> {
         }
       }
 
+      final peerIds = <String>{};
+      for (final r in rows) {
+        final s = r['sender_id']?.toString() ?? '';
+        final rec = r['recipient_id']?.toString() ?? '';
+        final peer = s == user.id ? rec : s;
+        if (peer.isNotEmpty && peer != user.id) {
+          peerIds.add(peer);
+        }
+      }
+
+      final peerNames = <String, String>{};
+      if (peerIds.isNotEmpty) {
+        try {
+          final profRows = await client
+              .from('profiles')
+              .select('id, display_name')
+              .inFilter('id', peerIds.toList());
+          for (final p in profRows) {
+            final pid = p['id']?.toString() ?? '';
+            final name = p['display_name']?.toString().trim() ?? '';
+            if (pid.isNotEmpty && name.isNotEmpty) {
+              peerNames[pid] = name;
+            }
+          }
+        } catch (_) {
+          // Optional profiles lookup fallback.
+        }
+      }
+
       final grouped = <String, List<Map<String, dynamic>>>{};
       for (final row in rows) {
         final tid = row['thread_id']?.toString() ?? '';
@@ -168,25 +354,37 @@ class ChatInboxNotifier extends Notifier<List<ChatThread>> {
         grouped.putIfAbsent(tid, () => []).add(Map<String, dynamic>.from(row));
       }
 
+      final existingById = {for (final t in state) t.threadId: t};
       final synced = <ChatThread>[];
       for (final entry in grouped.entries) {
         final list = entry.value;
         final pid = list.first['product_id']?.toString() ?? '';
         final prodModel = productsById[pid];
-        final details = prodModel != null
-            ? ProductDetailsData.fromModel(prodModel)
-            : ProductDetailsData(
-                id: pid,
-                name: 'Thrifty Item',
-                brand: 'THRIFTY',
-                price: '-',
-                distance: '',
-                rating: '4.9',
-                grade: 'Grade A',
-                placeholderColor: const Color(0xFFD9E8EA),
-                iconColor: const Color(0xFF4F7880),
-                icon: Icons.checkroom_rounded,
-              );
+        if (prodModel == null) continue;
+        final details = ProductDetailsData.fromModel(prodModel);
+
+        String peerId = '';
+        for (final r in list) {
+          final s = r['sender_id']?.toString() ?? '';
+          final rec = r['recipient_id']?.toString() ?? '';
+          final candidate = s == user.id ? rec : s;
+          if (candidate.isNotEmpty && candidate != user.id) {
+            peerId = candidate;
+            break;
+          }
+        }
+        if (peerId.isEmpty || peerId == user.id) continue;
+
+        final isSeller = prodModel.sellerId == user.id;
+        final resolvedPeerName = isSeller
+            ? (peerNames[peerId] ?? 'Buyer')
+            : (details.sellerName.trim().isNotEmpty
+                ? details.sellerName.trim()
+                : (peerNames[peerId] ?? 'Seller'));
+        final resolvedPeerAvatar = resolvedPeerName.isNotEmpty
+            ? resolvedPeerName[0].toUpperCase()
+            : (isSeller ? 'B' : 'S');
+
         final msgs = list
             .map(
               (r) => ChatMessageEntry(
@@ -197,22 +395,37 @@ class ChatInboxNotifier extends Notifier<List<ChatThread>> {
               ),
             )
             .toList();
+
+        final prev = existingById[entry.key];
+        final prevUnread = prev?.unreadCount ?? 0;
+        final nextUnread = markUnreadForThreadId == entry.key
+            ? prevUnread + 1
+            : prevUnread;
+
         synced.add(
           ChatThread(
             threadId: entry.key,
             product: details,
-            peerName: details.sellerName,
-            peerAvatar: details.sellerAvatar,
+            peerId: peerId,
+            peerName: resolvedPeerName,
+            peerAvatar: resolvedPeerAvatar,
             messages: List.unmodifiable(msgs),
+            unreadCount: nextUnread,
           ),
         );
       }
+
+      synced.sort((a, b) {
+        final ta = a.lastMessage?.sentAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        final tb = b.lastMessage?.sentAt ?? DateTime.fromMillisecondsSinceEpoch(0);
+        return tb.compareTo(ta);
+      });
 
       final syncedIds = synced.map((t) => t.threadId).toSet();
       final localOnly = state.where((t) => !syncedIds.contains(t.threadId));
       state = List.unmodifiable([...synced, ...localOnly]);
     } catch (_) {
-      // Optional 005_orders_and_chat.sql table not provisioned yet or offline.
+      // Optional table not provisioned yet or offline.
     }
   }
 }

@@ -210,7 +210,13 @@ class _ThreadCard extends ConsumerWidget {
           ref.read(chatInboxProvider.notifier).markThreadRead(thread.threadId);
           Navigator.of(context).push(
             MaterialPageRoute(
-              builder: (_) => ChatWithSellerScreen(product: thread.product),
+              builder: (_) => ChatWithSellerScreen(
+                product: thread.product,
+                threadId: thread.threadId,
+                peerId: thread.peerId,
+                peerName: thread.peerName,
+                peerAvatar: thread.peerAvatar,
+              ),
             ),
           );
         },
