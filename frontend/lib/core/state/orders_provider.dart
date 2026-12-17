@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../models/product_model.dart';
+import 'notifications_provider.dart';
 
 enum OrderStatus {
   pendingMeetup('Pending Meetup'),
@@ -75,8 +76,14 @@ class OrderRecord {
 }
 
 class OrdersNotifier extends Notifier<List<OrderRecord>> {
+  RealtimeChannel? _channel;
+  String? _subscribedUserId;
+
   @override
-  List<OrderRecord> build() => const <OrderRecord>[];
+  List<OrderRecord> build() {
+    ref.onDispose(_unsubscribeRealtime);
+    return const <OrderRecord>[];
+  }
 
   Future<OrderRecord> placeOrder({
     required List<ProductModel> items,
@@ -230,7 +237,111 @@ class OrdersNotifier extends Notifier<List<OrderRecord>> {
     } catch (_) {}
   }
 
+  void startRealtime() {
+    try {
+      final client = Supabase.instance.client;
+      final user = client.auth.currentUser;
+      if (user == null) return;
+      if (_channel != null && _subscribedUserId == user.id) return;
+
+      _unsubscribeRealtime();
+      _subscribedUserId = user.id;
+
+      _channel = client
+          .channel('public:orders:${user.id}')
+          .onPostgresChanges(
+            event: PostgresChangeEvent.insert,
+            schema: 'public',
+            table: 'orders',
+            callback: (payload) {
+              final row = payload.newRecord;
+              final buyerId = row['buyer_id']?.toString() ?? '';
+              final sellerId = row['seller_id']?.toString() ?? '';
+              if (buyerId != user.id && sellerId != user.id) return;
+
+              final code = row['order_code']?.toString() ?? '';
+              final alreadyKnown = state.any((o) => o.id == code);
+              if (!alreadyKnown && sellerId == user.id && code.isNotEmpty) {
+                final buyerName = row['buyer_name']?.toString() ?? 'Buyer';
+                final method = row['payment_method']?.toString() ?? 'QRIS';
+                ref.read(notificationsProvider.notifier).add(
+                  title: 'Pending Transaction · $code',
+                  message:
+                      'Pesanan baru masuk dari $buyerName ($method). Silakan temui pelanggan dan konfirmasi transaksi.',
+                  category: AppNotificationCategory.order,
+                );
+              }
+              refreshFromSupabase();
+            },
+          )
+          .onPostgresChanges(
+            event: PostgresChangeEvent.update,
+            schema: 'public',
+            table: 'orders',
+            callback: (payload) {
+              final row = payload.newRecord;
+              final buyerId = row['buyer_id']?.toString() ?? '';
+              final sellerId = row['seller_id']?.toString() ?? '';
+              if (buyerId != user.id && sellerId != user.id) return;
+
+              final code = row['order_code']?.toString() ?? '';
+              OrderRecord? prev;
+              for (final o in state) {
+                if (o.id == code) {
+                  prev = o;
+                  break;
+                }
+              }
+              if (prev != null) {
+                final nextSeller = row['seller_confirmed'] == true;
+                final nextBuyer = row['buyer_confirmed'] == true;
+                final nextStatus =
+                    OrderStatus.fromString(row['status']?.toString());
+                if (nextStatus == OrderStatus.completed &&
+                    prev.status != OrderStatus.completed) {
+                  ref.read(notificationsProvider.notifier).add(
+                    title: 'Transaksi Selesai · $code',
+                    message:
+                        'Kedua pihak telah mengonfirmasi Order $code. Transaksi selesai!',
+                    category: AppNotificationCategory.order,
+                  );
+                } else if (nextSeller && !prev.sellerConfirmed && buyerId == user.id) {
+                  ref.read(notificationsProvider.notifier).add(
+                    title: 'Pending Transaction · $code',
+                    message:
+                        'Seller sudah konfirmasi pertemuan & transaksi. Segera tekan Selesaikan Transaksi jika produk sudah diterima.',
+                    category: AppNotificationCategory.order,
+                  );
+                } else if (nextBuyer && !prev.buyerConfirmed && sellerId == user.id) {
+                  ref.read(notificationsProvider.notifier).add(
+                    title: 'Pending Transaction · $code',
+                    message:
+                        'Buyer sudah konfirmasi menerima produk. Silakan konfirmasi pertemuan & transaksi.',
+                    category: AppNotificationCategory.order,
+                  );
+                }
+              }
+              refreshFromSupabase();
+            },
+          )
+          .subscribe();
+    } catch (_) {
+      // Supabase not initialized in widget tests.
+    }
+  }
+
+  void _unsubscribeRealtime() {
+    try {
+      if (_channel != null) {
+        Supabase.instance.client.removeChannel(_channel!);
+      }
+    } catch (_) {}
+    _channel = null;
+    _subscribedUserId = null;
+  }
+
   Future<void> refreshFromSupabase() async {
+    startRealtime();
     try {
       final client = Supabase.instance.client;
       final user = client.auth.currentUser;
